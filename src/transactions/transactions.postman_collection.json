@@ -1,0 +1,223 @@
+{
+	"info": {
+		"name": "Transactions",
+		"description": "Criação e listagem paginada (cursor) de lançamentos na wallet do usuário autenticado.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000"
+		},
+		{
+			"key": "accessToken",
+			"value": ""
+		},
+		{
+			"key": "destinationAddressId",
+			"value": ""
+		},
+		{
+			"key": "depositTransactionId",
+			"value": ""
+		},
+		{
+			"key": "transferSentTransactionId",
+			"value": ""
+		},
+		{
+			"key": "transactionsCursor",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "List transactions",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"if (pm.response.code === 200) {",
+							"  const body = pm.response.json();",
+							"  if (body.nextCursor) {",
+							"    pm.collectionVariables.set('transactionsCursor', body.nextCursor);",
+							"  }",
+							"}"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/transactions?limit=20",
+					"host": ["{{baseUrl}}"],
+					"path": ["transactions"],
+					"query": [
+						{
+							"key": "limit",
+							"value": "20"
+						}
+					]
+				},
+				"description": "Lista o extrato da wallet do usuário (mais recentes primeiro)."
+			}
+		},
+		{
+			"name": "List transactions (next page)",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/transactions?limit=20&cursor={{transactionsCursor}}",
+					"host": ["{{baseUrl}}"],
+					"path": ["transactions"],
+					"query": [
+						{
+							"key": "limit",
+							"value": "20"
+						},
+						{
+							"key": "cursor",
+							"value": "{{transactionsCursor}}"
+						}
+					]
+				},
+				"description": "Próxima página usando o `nextCursor` da listagem anterior."
+			}
+		},
+		{
+			"name": "Deposit",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"if (pm.response.code === 201) {",
+							"  const body = pm.response.json();",
+							"  if (body.id) {",
+							"    pm.collectionVariables.set('depositTransactionId', body.id);",
+							"  }",
+							"}"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"operation\": \"deposit\",\n  \"value\": \"100.00\"\n}"
+				},
+				"url": "{{baseUrl}}/transactions",
+				"description": "Credita a wallet do usuário autenticado."
+			}
+		},
+		{
+			"name": "Deposit reversal",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"operation\": \"deposit_reversal\",\n  \"value\": \"100.00\",\n  \"originalTransactionId\": \"{{depositTransactionId}}\"\n}"
+				},
+				"url": "{{baseUrl}}/transactions",
+				"description": "Reverte um deposit. `value` deve ser igual ao da transaction original."
+			}
+		},
+		{
+			"name": "Transfer sent",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"if (pm.response.code === 201) {",
+							"  const body = pm.response.json();",
+							"  if (body.id) {",
+							"    pm.collectionVariables.set('transferSentTransactionId', body.id);",
+							"  }",
+							"}"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"operation\": \"transfer_sent\",\n  \"value\": \"25.50\",\n  \"destinationAddressId\": \"{{destinationAddressId}}\"\n}"
+				},
+				"url": "{{baseUrl}}/transactions",
+				"description": "Debita a wallet do usuário e cria automaticamente um transfer_received na wallet destino (`addressId`)."
+			}
+		},
+		{
+			"name": "Transfer reversal",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"operation\": \"transfer_reversal\",\n  \"value\": \"25.50\",\n  \"originalTransactionId\": \"{{transferSentTransactionId}}\"\n}"
+				},
+				"url": "{{baseUrl}}/transactions",
+				"description": "Reverte um transfer_sent (credita o sender e debita o destino). `originalTransactionId` deve ser o id do transfer_sent."
+			}
+		}
+	]
+}
