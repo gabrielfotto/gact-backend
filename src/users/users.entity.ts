@@ -2,9 +2,11 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { Wallet } from '../wallets/wallets.entity.js';
 
 @Entity('users')
 export class User {
@@ -19,6 +21,9 @@ export class User {
 
   @Column({ name: 'password_hash' })
   passwordHash: string;
+
+  @OneToOne(() => Wallet, (wallet) => wallet.user)
+  wallet?: Wallet;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
