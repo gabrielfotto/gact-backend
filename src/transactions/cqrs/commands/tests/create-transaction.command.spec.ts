@@ -22,14 +22,14 @@ describe('CreateTransactionHandler', () => {
 		id: 'wallet-sender',
 		userId: 'user-1',
 		balance: '100.00',
-		addressId: 'addr-sender',
+		addressId: 'SENDER01',
 	} as Wallet
 
 	const destinationWallet = {
 		id: 'wallet-dest',
 		userId: 'user-2',
 		balance: '50.00',
-		addressId: 'addr-dest',
+		addressId: '7K2M9XQH',
 	} as Wallet
 
 	let walletsById: Map<string, Wallet>
@@ -192,8 +192,8 @@ describe('CreateTransactionHandler', () => {
 			operation: TransactionOperation.Deposit,
 			status: TransactionStatus.Success,
 			value: '25.50',
-			balanceBefore: '100.00',
-			balanceAfter: '125.50',
+			walletBalanceBefore: '100.00',
+			walletBalanceAfter: '125.50',
 			walletId: 'wallet-sender',
 		})
 		expect(walletsById.get('wallet-sender')!.balance).toBe('125.50')
@@ -207,25 +207,28 @@ describe('CreateTransactionHandler', () => {
 		const dto = Object.assign(new CreateTransactionDto(), {
 			operation: CreateTransactionOperation.TransferSent,
 			value: '40.00',
-			destinationAddressId: 'addr-dest',
+			destinationAddressId: '7k2m9xqh',
 		})
 
 		const result = await handler.execute(
 			new CreateTransactionCommand('user-1', dto),
 		)
 
+		expect(walletRepo.findOne).toHaveBeenCalledWith({
+			where: { addressId: '7K2M9XQH' },
+		})
 		expect(result.operation).toBe(TransactionOperation.TransferSent)
 		expect(result.relatedTransactionId).toBe('related-1')
-		expect(result.balanceBefore).toBe('100.00')
-		expect(result.balanceAfter).toBe('60.00')
+		expect(result.walletBalanceBefore).toBe('100.00')
+		expect(result.walletBalanceAfter).toBe('60.00')
 		expect(transactions).toHaveLength(2)
 		expect(transactions[1]).toMatchObject({
 			operation: TransactionOperation.TransferReceived,
 			walletId: 'wallet-dest',
 			sourceWalletId: 'wallet-sender',
 			relatedTransactionId: 'related-1',
-			balanceBefore: '50.00',
-			balanceAfter: '90.00',
+			walletBalanceBefore: '50.00',
+			walletBalanceAfter: '90.00',
 		})
 		expect(walletsById.get('wallet-sender')!.balance).toBe('60.00')
 		expect(walletsById.get('wallet-dest')!.balance).toBe('90.00')
@@ -235,7 +238,7 @@ describe('CreateTransactionHandler', () => {
 		const dto = Object.assign(new CreateTransactionDto(), {
 			operation: CreateTransactionOperation.TransferSent,
 			value: '150.00',
-			destinationAddressId: 'addr-dest',
+			destinationAddressId: '7K2M9XQH',
 		})
 
 		await expect(
@@ -248,7 +251,7 @@ describe('CreateTransactionHandler', () => {
 		const dto = Object.assign(new CreateTransactionDto(), {
 			operation: CreateTransactionOperation.TransferSent,
 			value: '10.00',
-			destinationAddressId: 'addr-sender',
+			destinationAddressId: 'sender01',
 		})
 
 		await expect(
@@ -262,8 +265,8 @@ describe('CreateTransactionHandler', () => {
 			status: TransactionStatus.Success,
 			operation: TransactionOperation.Deposit,
 			value: '30.00',
-			balanceBefore: '70.00',
-			balanceAfter: '100.00',
+			walletBalanceBefore: '70.00',
+			walletBalanceAfter: '100.00',
 			walletId: 'wallet-sender',
 			createdAt: new Date(),
 			updatedAt: new Date(),
@@ -282,8 +285,8 @@ describe('CreateTransactionHandler', () => {
 		expect(result).toMatchObject({
 			operation: TransactionOperation.DepositReversal,
 			value: '30.00',
-			balanceBefore: '100.00',
-			balanceAfter: '70.00',
+			walletBalanceBefore: '100.00',
+			walletBalanceAfter: '70.00',
 			originalTransactionId: 'deposit-1',
 		})
 		expect(walletsById.get('wallet-sender')!.balance).toBe('70.00')
@@ -296,8 +299,8 @@ describe('CreateTransactionHandler', () => {
 				status: TransactionStatus.Success,
 				operation: TransactionOperation.Deposit,
 				value: '30.00',
-				balanceBefore: '70.00',
-				balanceAfter: '100.00',
+				walletBalanceBefore: '70.00',
+				walletBalanceAfter: '100.00',
 				walletId: 'wallet-sender',
 			} as Transaction,
 			{
@@ -305,8 +308,8 @@ describe('CreateTransactionHandler', () => {
 				status: TransactionStatus.Success,
 				operation: TransactionOperation.DepositReversal,
 				value: '30.00',
-				balanceBefore: '100.00',
-				balanceAfter: '70.00',
+				walletBalanceBefore: '100.00',
+				walletBalanceAfter: '70.00',
 				walletId: 'wallet-sender',
 				originalTransactionId: 'deposit-1',
 			} as Transaction,
@@ -330,8 +333,8 @@ describe('CreateTransactionHandler', () => {
 			status: TransactionStatus.Success,
 			operation: TransactionOperation.Deposit,
 			value: '30.00',
-			balanceBefore: '70.00',
-			balanceAfter: '100.00',
+			walletBalanceBefore: '70.00',
+			walletBalanceAfter: '100.00',
 			walletId: 'wallet-sender',
 		} as Transaction)
 
@@ -353,8 +356,8 @@ describe('CreateTransactionHandler', () => {
 				status: TransactionStatus.Success,
 				operation: TransactionOperation.TransferSent,
 				value: '20.00',
-				balanceBefore: '100.00',
-				balanceAfter: '80.00',
+				walletBalanceBefore: '100.00',
+				walletBalanceAfter: '80.00',
 				walletId: 'wallet-sender',
 				relatedTransactionId: 'pair-1',
 			} as Transaction,
@@ -363,8 +366,8 @@ describe('CreateTransactionHandler', () => {
 				status: TransactionStatus.Success,
 				operation: TransactionOperation.TransferReceived,
 				value: '20.00',
-				balanceBefore: '50.00',
-				balanceAfter: '70.00',
+				walletBalanceBefore: '50.00',
+				walletBalanceAfter: '70.00',
 				walletId: 'wallet-dest',
 				sourceWalletId: 'wallet-sender',
 				relatedTransactionId: 'pair-1',
@@ -387,8 +390,8 @@ describe('CreateTransactionHandler', () => {
 		expect(result).toMatchObject({
 			operation: TransactionOperation.TransferReversal,
 			value: '20.00',
-			balanceBefore: '80.00',
-			balanceAfter: '100.00',
+			walletBalanceBefore: '80.00',
+			walletBalanceAfter: '100.00',
 			originalTransactionId: 'sent-1',
 			relatedTransactionId: 'rev-pair',
 		})
@@ -397,8 +400,8 @@ describe('CreateTransactionHandler', () => {
 			operation: TransactionOperation.TransferReversal,
 			walletId: 'wallet-dest',
 			originalTransactionId: 'recv-1',
-			balanceBefore: '70.00',
-			balanceAfter: '50.00',
+			walletBalanceBefore: '70.00',
+			walletBalanceAfter: '50.00',
 		})
 		expect(walletsById.get('wallet-sender')!.balance).toBe('100.00')
 		expect(walletsById.get('wallet-dest')!.balance).toBe('50.00')

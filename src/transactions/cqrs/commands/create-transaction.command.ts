@@ -7,6 +7,7 @@ import {
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { DataSource, type EntityManager, type Repository } from 'typeorm'
+import { normalizeWalletAddress } from '../../../wallets/wallet-address.js'
 import { Wallet } from '../../../wallets/wallets.entity.js'
 import { WalletModel } from '../../../wallets/wallets.model.js'
 import {
@@ -103,17 +104,17 @@ export class CreateTransactionHandler implements ICommandHandler<
 	): Promise<Transaction> {
 		const wallet = await this.lockWalletByUserId(manager, userId)
 		const amount = formatAmount(parseAmount(value))
-		const balanceBefore = formatAmount(parseAmount(wallet.balance))
-		const balanceAfter = addAmount(balanceBefore, amount)
+		const walletBalanceBefore = formatAmount(parseAmount(wallet.balance))
+		const walletBalanceAfter = addAmount(walletBalanceBefore, amount)
 
-		await this.updateBalance(manager, wallet.id, balanceAfter)
+		await this.updateBalance(manager, wallet.id, walletBalanceAfter)
 
 		return this.insertTransaction(manager, {
 			status: TransactionStatus.Success,
 			operation: TransactionOperation.Deposit,
 			value: amount,
-			balanceBefore,
-			balanceAfter,
+			walletBalanceBefore,
+			walletBalanceAfter,
 			walletId: wallet.id,
 		})
 	}
@@ -148,16 +149,16 @@ export class CreateTransactionHandler implements ICommandHandler<
 			throw new BadRequestException('Saldo insuficiente')
 		}
 
-		const balanceBefore = formatAmount(parseAmount(wallet.balance))
-		const balanceAfter = subtractAmount(balanceBefore, value)
-		await this.updateBalance(manager, wallet.id, balanceAfter)
+		const walletBalanceBefore = formatAmount(parseAmount(wallet.balance))
+		const walletBalanceAfter = subtractAmount(walletBalanceBefore, value)
+		await this.updateBalance(manager, wallet.id, walletBalanceAfter)
 
 		return this.insertTransaction(manager, {
 			status: TransactionStatus.Success,
 			operation: TransactionOperation.DepositReversal,
 			value,
-			balanceBefore,
-			balanceAfter,
+			walletBalanceBefore,
+			walletBalanceAfter,
 			walletId: wallet.id,
 			originalTransactionId: originalTransaction.id,
 		})
@@ -179,7 +180,9 @@ export class CreateTransactionHandler implements ICommandHandler<
 		const destinationWalletLookup = await manager
 			.getRepository(Wallet)
 			.findOne({
-				where: { addressId: destinationAddressId },
+				where: {
+					addressId: normalizeWalletAddress(destinationAddressId),
+				},
 			})
 		if (!destinationWalletLookup) {
 			throw new NotFoundException('Carteira de destino não encontrada')
@@ -208,26 +211,34 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		const relatedTransactionId = await this.nextUuid(manager)
 
-		const senderBalanceBefore = formatAmount(parseAmount(senderWallet.balance))
-		const senderBalanceAfter = subtractAmount(senderBalanceBefore, amount)
-		const destinationBalanceBefore = formatAmount(
+		const senderWalletBalanceBefore = formatAmount(
+			parseAmount(senderWallet.balance),
+		)
+		const senderWalletBalanceAfter = subtractAmount(
+			senderWalletBalanceBefore,
+			amount,
+		)
+		const destinationWalletBalanceBefore = formatAmount(
 			parseAmount(destinationWallet.balance),
 		)
-		const destinationBalanceAfter = addAmount(destinationBalanceBefore, amount)
+		const destinationWalletBalanceAfter = addAmount(
+			destinationWalletBalanceBefore,
+			amount,
+		)
 
-		await this.updateBalance(manager, senderWallet.id, senderBalanceAfter)
+		await this.updateBalance(manager, senderWallet.id, senderWalletBalanceAfter)
 		await this.updateBalance(
 			manager,
 			destinationWallet.id,
-			destinationBalanceAfter,
+			destinationWalletBalanceAfter,
 		)
 
 		const transferSentTransaction = await this.insertTransaction(manager, {
 			status: TransactionStatus.Success,
 			operation: TransactionOperation.TransferSent,
 			value: amount,
-			balanceBefore: senderBalanceBefore,
-			balanceAfter: senderBalanceAfter,
+			walletBalanceBefore: senderWalletBalanceBefore,
+			walletBalanceAfter: senderWalletBalanceAfter,
 			walletId: senderWallet.id,
 			relatedTransactionId,
 		})
@@ -236,8 +247,8 @@ export class CreateTransactionHandler implements ICommandHandler<
 			status: TransactionStatus.Success,
 			operation: TransactionOperation.TransferReceived,
 			value: amount,
-			balanceBefore: destinationBalanceBefore,
-			balanceAfter: destinationBalanceAfter,
+			walletBalanceBefore: destinationWalletBalanceBefore,
+			walletBalanceAfter: destinationWalletBalanceAfter,
 			walletId: destinationWallet.id,
 			sourceWalletId: senderWallet.id,
 			relatedTransactionId,
@@ -312,29 +323,38 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		const relatedTransactionId = await this.nextUuid(manager)
 
-		const senderBalanceBefore = formatAmount(parseAmount(senderWallet.balance))
-		const senderBalanceAfter = addAmount(senderBalanceBefore, value)
-		const destinationBalanceBefore = formatAmount(
+		const senderWalletBalanceBefore = formatAmount(
+			parseAmount(senderWallet.balance),
+		)
+		const senderWalletBalanceAfter = addAmount(
+			senderWalletBalanceBefore,
+			value,
+		)
+		const destinationWalletBalanceBefore = formatAmount(
 			parseAmount(destinationWallet.balance),
 		)
-		const destinationBalanceAfter = subtractAmount(
-			destinationBalanceBefore,
+		const destinationWalletBalanceAfter = subtractAmount(
+			destinationWalletBalanceBefore,
 			value,
 		)
 
-		await this.updateBalance(manager, senderWallet.id, senderBalanceAfter)
+		await this.updateBalance(
+			manager,
+			senderWallet.id,
+			senderWalletBalanceAfter,
+		)
 		await this.updateBalance(
 			manager,
 			destinationWallet.id,
-			destinationBalanceAfter,
+			destinationWalletBalanceAfter,
 		)
 
 		const senderReversalTransaction = await this.insertTransaction(manager, {
 			status: TransactionStatus.Success,
 			operation: TransactionOperation.TransferReversal,
 			value,
-			balanceBefore: senderBalanceBefore,
-			balanceAfter: senderBalanceAfter,
+			walletBalanceBefore: senderWalletBalanceBefore,
+			walletBalanceAfter: senderWalletBalanceAfter,
 			walletId: senderWallet.id,
 			originalTransactionId: originalTransaction.id,
 			relatedTransactionId,
@@ -344,8 +364,8 @@ export class CreateTransactionHandler implements ICommandHandler<
 			status: TransactionStatus.Success,
 			operation: TransactionOperation.TransferReversal,
 			value,
-			balanceBefore: destinationBalanceBefore,
-			balanceAfter: destinationBalanceAfter,
+			walletBalanceBefore: destinationWalletBalanceBefore,
+			walletBalanceAfter: destinationWalletBalanceAfter,
 			walletId: destinationWallet.id,
 			sourceWalletId: senderWallet.id,
 			originalTransactionId: transferReceivedTransaction.id,
@@ -475,8 +495,8 @@ function toResponse(transaction: Transaction): TransactionResponseDto {
 		status: transaction.status,
 		operation: transaction.operation,
 		value: transaction.value,
-		balanceBefore: transaction.balanceBefore,
-		balanceAfter: transaction.balanceAfter,
+		walletBalanceBefore: transaction.walletBalanceBefore,
+		walletBalanceAfter: transaction.walletBalanceAfter,
 		walletId: transaction.walletId,
 		sourceWalletId: transaction.sourceWalletId ?? null,
 		originalTransactionId: transaction.originalTransactionId ?? null,

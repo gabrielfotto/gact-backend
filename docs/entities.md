@@ -26,8 +26,8 @@ erDiagram
     enum status
     enum operation
     numeric value
-    numeric balance_before
-    numeric balance_after
+    numeric wallet_balance_before
+    numeric wallet_balance_after
     uuid wallet_id FK
     uuid source_wallet_id FK
     uuid original_transaction_id FK
@@ -58,13 +58,13 @@ Dados de acesso e identificação do usuário.
 
 ## Wallet
 
-Carteira financeira vinculada a um usuário. O `addressId` identifica a carteira para receber transferências.
+Carteira financeira vinculada a um usuário. O `addressId` identifica a carteira para receber transferências (código curto compartilhável).
 
 | Campo       | Tipo          | Descrição                                 |
 | ----------- | ------------- | ----------------------------------------- |
 | `id`        | `uuid`        | Identificador (`uuidv7()`)                |
 | `balance`   | `numeric`     | Saldo atual                               |
-| `addressId` | `string`      | Endereço único da carteira (`address_id`) |
+| `addressId` | `string`      | Código único de 8 chars (`address_id`), ex.: `7K2M9XQH` |
 | `userId`    | `uuid`        | Usuário dono (`user_id`, único)           |
 | `createdAt` | `timestamptz` | Criação                                   |
 | `updatedAt` | `timestamptz` | Última atualização                        |
@@ -86,8 +86,8 @@ Registro append-only do histórico de uma carteira. Operações nunca removem li
 | `status`                | `enum`        | Situação da transação                                                  |
 | `operation`             | `enum`        | Tipo de operação                                                       |
 | `value`                 | `numeric`     | Valor da operação                                                      |
-| `balanceBefore`         | `numeric`     | Saldo antes da operação (`balance_before`)                             |
-| `balanceAfter`          | `numeric`     | Saldo depois da operação (`balance_after`)                             |
+| `walletBalanceBefore`   | `numeric`     | Saldo da wallet antes da operação (`wallet_balance_before`)            |
+| `walletBalanceAfter`    | `numeric`     | Saldo da wallet depois da operação (`wallet_balance_after`)            |
 | `walletId`              | `uuid`        | Carteira dona do registro (`wallet_id`)                                |
 | `sourceWalletId`        | `uuid?`       | Carteira de origem em `transfer_received` (opcional)                   |
 | `originalTransactionId` | `uuid?`       | Transaction revertida (`original_transaction_id`, em `*_reversal`)     |

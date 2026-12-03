@@ -37,11 +37,21 @@ export class Transaction {
 	@Column({ type: 'numeric', precision: 18, scale: 2 })
 	value: string
 
-	@Column({ name: 'balance_before', type: 'numeric', precision: 18, scale: 2 })
-	balanceBefore: string
+	@Column({
+		name: 'wallet_balance_before',
+		type: 'numeric',
+		precision: 18,
+		scale: 2,
+	})
+	walletBalanceBefore: string
 
-	@Column({ name: 'balance_after', type: 'numeric', precision: 18, scale: 2 })
-	balanceAfter: string
+	@Column({
+		name: 'wallet_balance_after',
+		type: 'numeric',
+		precision: 18,
+		scale: 2,
+	})
+	walletBalanceAfter: string
 
 	@Column({ name: 'wallet_id' })
 	walletId: string

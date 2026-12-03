@@ -8,8 +8,8 @@ export class TransactionResponseDto {
 	status!: TransactionStatus
 	operation!: TransactionOperation
 	value!: string
-	balanceBefore!: string
-	balanceAfter!: string
+	walletBalanceBefore!: string
+	walletBalanceAfter!: string
 	walletId!: string
 	sourceWalletId?: string | null
 	originalTransactionId?: string | null
