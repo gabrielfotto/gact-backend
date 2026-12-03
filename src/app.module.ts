@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common'
+import { APP_FILTER } from '@nestjs/core'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { AppController } from './app.controller.js'
 import { AppService } from './app.service.js'
 import { EnvironmentVariables, validateEnv } from './env.validation.js'
+import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js'
 
 @Module({
 	imports: [
@@ -33,6 +35,9 @@ import { EnvironmentVariables, validateEnv } from './env.validation.js'
 		}),
 	],
 	controllers: [AppController],
-	providers: [AppService],
+	providers: [
+		AppService,
+		{ provide: APP_FILTER, useClass: AllExceptionsFilter },
+	],
 })
 export class AppModule {}
