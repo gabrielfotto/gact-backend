@@ -4,7 +4,7 @@ import {
 	Entity,
 	JoinColumn,
 	ManyToOne,
-	PrimaryGeneratedColumn,
+	PrimaryColumn,
 	UpdateDateColumn,
 } from 'typeorm'
 import { Wallet } from '../wallets/wallets.entity.js'
@@ -17,13 +17,14 @@ export enum TransactionStatus {
 export enum TransactionOperation {
 	Deposit = 'deposit',
 	DepositReversal = 'deposit_reversal',
-	Transfer = 'transfer',
+	TransferSent = 'transfer_sent',
+	TransferReceived = 'transfer_received',
 	TransferReversal = 'transfer_reversal',
 }
 
 @Entity('transactions')
 export class Transaction {
-	@PrimaryGeneratedColumn('uuid')
+	@PrimaryColumn({ type: 'uuid', default: () => 'uuidv7()' })
 	id: string
 
 	@Column({ type: 'enum', enum: TransactionStatus })
@@ -41,11 +42,18 @@ export class Transaction {
 	@Column({ name: 'wallet_id' })
 	walletId: string
 
-	@ManyToOne(() => Wallet, (wallet) => wallet.transactions, {
+	@ManyToOne(() => Wallet, wallet => wallet.transactions, {
 		onDelete: 'CASCADE',
 	})
 	@JoinColumn({ name: 'wallet_id' })
 	wallet: Wallet
+
+	@Column({ name: 'source_wallet_id', type: 'uuid', nullable: true })
+	sourceWalletId?: string | null
+
+	@ManyToOne(() => Wallet, { nullable: true, onDelete: 'SET NULL' })
+	@JoinColumn({ name: 'source_wallet_id' })
+	sourceWallet?: Wallet | null
 
 	@CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
 	createdAt: Date
