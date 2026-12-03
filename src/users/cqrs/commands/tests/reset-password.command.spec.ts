@@ -9,7 +9,7 @@ import {
 
 describe('ResetPasswordHandler', () => {
 	const users = {
-		update: vi.fn(),
+		updatePasswordHashByEmail: vi.fn(),
 	}
 	const cache = {
 		get: vi.fn(),
@@ -54,16 +54,16 @@ describe('ResetPasswordHandler', () => {
 			attempts: 0,
 		})
 		passwordHasher.hash.mockResolvedValue('new-hash')
-		users.update.mockResolvedValue({ affected: 1 })
+		users.updatePasswordHashByEmail.mockResolvedValue(1)
 
 		await expect(
 			handler.execute(new ResetPasswordCommand(dto())),
 		).resolves.toBeUndefined()
 
 		expect(passwordHasher.hash).toHaveBeenCalledWith('SecurePass1!')
-		expect(users.update).toHaveBeenCalledWith(
-			{ email: 'ada@example.com' },
-			{ passwordHash: 'new-hash' },
+		expect(users.updatePasswordHashByEmail).toHaveBeenCalledWith(
+			'ada@example.com',
+			'new-hash',
 		)
 		expect(cache.del).toHaveBeenCalledWith('password-reset:ada@example.com')
 	})
@@ -74,7 +74,7 @@ describe('ResetPasswordHandler', () => {
 		await expect(
 			handler.execute(new ResetPasswordCommand(dto())),
 		).rejects.toBeInstanceOf(UnauthorizedException)
-		expect(users.update).not.toHaveBeenCalled()
+		expect(users.updatePasswordHashByEmail).not.toHaveBeenCalled()
 	})
 
 	it('increments attempts on a wrong pin', async () => {

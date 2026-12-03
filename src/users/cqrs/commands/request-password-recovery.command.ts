@@ -2,9 +2,7 @@ import { Inject, Logger } from '@nestjs/common'
 import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { ConfigService } from '@nestjs/config'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
-import { InjectRepository } from '@nestjs/typeorm'
 import type { Cache } from 'cache-manager'
-import { type Repository } from 'typeorm'
 import {
 	EMAIL_PROVIDER_PORT,
 	type EmailProviderPort,
@@ -17,7 +15,7 @@ import {
 	passwordResetCacheKey,
 	type PasswordResetCacheEntry,
 } from '../../password-reset.cache.js'
-import { User } from '../../users.entity.js'
+import { UserRepository } from '../../users.repository.js'
 
 export class RequestPasswordRecoveryCommand {
 	constructor(public readonly data: RequestPasswordRecoveryDto) {}
@@ -38,8 +36,7 @@ export class RequestPasswordRecoveryHandler
 	private readonly logger = new Logger(RequestPasswordRecoveryHandler.name)
 
 	constructor(
-		@InjectRepository(User)
-		private readonly users: Repository<User>,
+		private readonly users: UserRepository,
 		@Inject(CACHE_MANAGER)
 		private readonly cache: Cache,
 		@Inject(EMAIL_PROVIDER_PORT)
@@ -55,10 +52,7 @@ export class RequestPasswordRecoveryHandler
 		const email = command.data.email
 		this.logger.log('Password recovery requested', { email })
 
-		const user = await this.users.findOne({
-			where: { email },
-			select: { id: true, email: true },
-		})
+		const user = await this.users.findByEmail(email)
 		if (!user) {
 			this.logger.log('Password recovery skipped; user not found', { email })
 			return { message }

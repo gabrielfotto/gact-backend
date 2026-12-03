@@ -4,15 +4,13 @@ import {
 	JwtBearerProvider,
 	type JwtClaims,
 } from '@nestjs/authentication'
-import { InjectRepository } from '@nestjs/typeorm'
-import { type Repository } from 'typeorm'
 import { User } from './users.entity.js'
+import { UserRepository } from './users.repository.js'
 
 @Injectable()
 export class JwtAuth extends JwtBearerProvider<User> {
 	constructor(
-		@InjectRepository(User)
-		private readonly users: Repository<User>,
+		private readonly users: UserRepository,
 		registry: AuthenticationRegistry,
 	) {
 		super()
@@ -23,9 +21,6 @@ export class JwtAuth extends JwtBearerProvider<User> {
 		if (!sub) {
 			return Promise.resolve(null)
 		}
-		return this.users.findOne({
-			where: { id: sub },
-			select: { id: true, name: true, email: true, createdAt: true, updatedAt: true },
-		})
+		return this.users.findById(sub)
 	}
 }

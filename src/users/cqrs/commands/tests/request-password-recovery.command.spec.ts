@@ -7,7 +7,7 @@ import { RequestPasswordRecoveryDto } from '../../../dtos/request-password-recov
 
 describe('RequestPasswordRecoveryHandler', () => {
 	const users = {
-		findOne: vi.fn(),
+		findByEmail: vi.fn(),
 	}
 	const cache = {
 		set: vi.fn(),
@@ -36,7 +36,7 @@ describe('RequestPasswordRecoveryHandler', () => {
 	})
 
 	it('does not email or cache when the user does not exist', async () => {
-		users.findOne.mockResolvedValue(null)
+		users.findByEmail.mockResolvedValue(null)
 		const dto = Object.assign(new RequestPasswordRecoveryDto(), {
 			email: 'missing@example.com',
 		})
@@ -52,7 +52,7 @@ describe('RequestPasswordRecoveryHandler', () => {
 	})
 
 	it('stores a pin hash and emails the pin when the user exists', async () => {
-		users.findOne.mockResolvedValue({
+		users.findByEmail.mockResolvedValue({
 			id: 'user-1',
 			email: 'ada@example.com',
 		})

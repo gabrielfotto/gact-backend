@@ -3,7 +3,7 @@ import { JwtAuth } from '../jwt-auth.provider.js'
 
 describe('JwtAuth', () => {
 	const users = {
-		findOne: vi.fn(),
+		findById: vi.fn(),
 	}
 	const registry = {
 		registerProvider: vi.fn(),
@@ -30,7 +30,7 @@ describe('JwtAuth', () => {
 			createdAt: new Date(),
 			updatedAt: new Date(),
 		}
-		users.findOne.mockResolvedValue(user)
+		users.findById.mockResolvedValue(user)
 
 		await expect(
 			(
@@ -39,16 +39,7 @@ describe('JwtAuth', () => {
 				}
 			).validate({ sub: 'user-1' }),
 		).resolves.toEqual(user)
-		expect(users.findOne).toHaveBeenCalledWith({
-			where: { id: 'user-1' },
-			select: {
-				id: true,
-				name: true,
-				email: true,
-				createdAt: true,
-				updatedAt: true,
-			},
-		})
+		expect(users.findById).toHaveBeenCalledWith('user-1')
 	})
 
 	it('returns null when sub is missing', async () => {
@@ -59,6 +50,6 @@ describe('JwtAuth', () => {
 				}
 			).validate({}),
 		).resolves.toBeNull()
-		expect(users.findOne).not.toHaveBeenCalled()
+		expect(users.findById).not.toHaveBeenCalled()
 	})
 })

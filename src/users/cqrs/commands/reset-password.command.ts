@@ -2,10 +2,8 @@ import { Inject, Logger, UnauthorizedException } from '@nestjs/common'
 import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { ConfigService } from '@nestjs/config'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
-import { InjectRepository } from '@nestjs/typeorm'
 import { PasswordHasher } from '@nestjs/authentication'
 import type { Cache } from 'cache-manager'
-import { type Repository } from 'typeorm'
 import type { EnvironmentVariables } from '../../../env.validation.js'
 import { ResetPasswordDto } from '../../dtos/reset-password.dto.js'
 import {
@@ -13,7 +11,7 @@ import {
 	verifyPin,
 	type PasswordResetCacheEntry,
 } from '../../password-reset.cache.js'
-import { User } from '../../users.entity.js'
+import { UserRepository } from '../../users.repository.js'
 
 export class ResetPasswordCommand {
 	constructor(public readonly data: ResetPasswordDto) {}
@@ -27,8 +25,7 @@ export class ResetPasswordHandler implements ICommandHandler<
 	private readonly logger = new Logger(ResetPasswordHandler.name)
 
 	constructor(
-		@InjectRepository(User)
-		private readonly users: Repository<User>,
+		private readonly users: UserRepository,
 		@Inject(CACHE_MANAGER)
 		private readonly cache: Cache,
 		private readonly passwordHasher: PasswordHasher,
@@ -78,10 +75,13 @@ export class ResetPasswordHandler implements ICommandHandler<
 		}
 
 		const passwordHash = await this.passwordHasher.hash(password)
-		const result = await this.users.update({ email }, { passwordHash })
+		const affected = await this.users.updatePasswordHashByEmail(
+			email,
+			passwordHash,
+		)
 		await this.cache.del(key)
 
-		if (!result.affected) {
+		if (!affected) {
 			this.logger.warn('Password reset rejected; user not found', { email })
 			throw new UnauthorizedException('Código inválido ou expirado')
 		}

@@ -5,8 +5,8 @@ import { SignInCommand, SignInHandler } from '../sign-in.command.js'
 
 describe('SignInHandler', () => {
 	const users = {
-		findOne: vi.fn(),
-		update: vi.fn(),
+		findByEmailWithPasswordHash: vi.fn(),
+		updatePasswordHashById: vi.fn(),
 	}
 	const passwordHasher = {
 		verify: vi.fn(),
@@ -36,7 +36,7 @@ describe('SignInHandler', () => {
 	}
 
 	it('issues an access token for valid credentials', async () => {
-		users.findOne.mockResolvedValue({
+		users.findByEmailWithPasswordHash.mockResolvedValue({
 			id: 'user-1',
 			email: 'ada@example.com',
 			passwordHash: 'stored-hash',
@@ -62,7 +62,7 @@ describe('SignInHandler', () => {
 	})
 
 	it('verifies against a missing user and rejects', async () => {
-		users.findOne.mockResolvedValue(null)
+		users.findByEmailWithPasswordHash.mockResolvedValue(null)
 		passwordHasher.verify.mockResolvedValue(false)
 
 		await expect(
@@ -76,7 +76,7 @@ describe('SignInHandler', () => {
 	})
 
 	it('rejects an invalid password after verify', async () => {
-		users.findOne.mockResolvedValue({
+		users.findByEmailWithPasswordHash.mockResolvedValue({
 			id: 'user-1',
 			email: 'ada@example.com',
 			passwordHash: 'stored-hash',
@@ -91,7 +91,7 @@ describe('SignInHandler', () => {
 	})
 
 	it('rehashes when needed', async () => {
-		users.findOne.mockResolvedValue({
+		users.findByEmailWithPasswordHash.mockResolvedValue({
 			id: 'user-1',
 			email: 'ada@example.com',
 			passwordHash: 'old-hash',
@@ -107,9 +107,9 @@ describe('SignInHandler', () => {
 
 		await handler.execute(new SignInCommand(dto()))
 
-		expect(users.update).toHaveBeenCalledWith(
-			{ id: 'user-1' },
-			{ passwordHash: 'new-hash' },
+		expect(users.updatePasswordHashById).toHaveBeenCalledWith(
+			'user-1',
+			'new-hash',
 		)
 	})
 })

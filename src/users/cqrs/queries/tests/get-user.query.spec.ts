@@ -4,7 +4,7 @@ import { GetUserHandler, GetUserQuery } from '../get-user.query.js'
 
 describe('GetUserHandler', () => {
 	const users = {
-		findOne: vi.fn(),
+		findById: vi.fn(),
 	}
 
 	let handler: GetUserHandler
@@ -16,7 +16,7 @@ describe('GetUserHandler', () => {
 
 	it('returns user response dto fields', async () => {
 		const createdAt = new Date('2026-01-01T00:00:00.000Z')
-		users.findOne.mockResolvedValue({
+		users.findById.mockResolvedValue({
 			id: 'user-1',
 			name: 'Ada Lovelace',
 			email: 'ada@example.com',
@@ -29,14 +29,11 @@ describe('GetUserHandler', () => {
 			email: 'ada@example.com',
 			createdAt,
 		})
-		expect(users.findOne).toHaveBeenCalledWith({
-			where: { id: 'user-1' },
-			select: { id: true, name: true, email: true, createdAt: true },
-		})
+		expect(users.findById).toHaveBeenCalledWith('user-1')
 	})
 
 	it('throws NotFoundException when the user does not exist', async () => {
-		users.findOne.mockResolvedValue(null)
+		users.findById.mockResolvedValue(null)
 
 		await expect(
 			handler.execute(new GetUserQuery('missing')),

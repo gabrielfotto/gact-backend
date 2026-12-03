@@ -5,10 +5,8 @@ import {
 	type TokenPair,
 } from '@nestjs/authentication'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
-import { InjectRepository } from '@nestjs/typeorm'
-import { type Repository } from 'typeorm'
 import { SignInDto } from '../../dtos/sign-in.dto.js'
-import { User } from '../../users.entity.js'
+import { UserRepository } from '../../users.repository.js'
 
 export class SignInCommand {
 	constructor(public readonly data: SignInDto) {}
@@ -19,8 +17,7 @@ export class SignInHandler implements ICommandHandler<SignInCommand, TokenPair> 
 	private readonly logger = new Logger(SignInHandler.name)
 
 	constructor(
-		@InjectRepository(User)
-		private readonly users: Repository<User>,
+		private readonly users: UserRepository,
 		private readonly passwordHasher: PasswordHasher,
 		private readonly tokens: TokenService,
 	) {}
@@ -29,17 +26,7 @@ export class SignInHandler implements ICommandHandler<SignInCommand, TokenPair> 
 		const { email, password } = command.data
 		this.logger.log('Sign-in attempt', { email })
 
-		const found = await this.users.findOne({
-			where: { email },
-			select: {
-				id: true,
-				name: true,
-				email: true,
-				passwordHash: true,
-				createdAt: true,
-				updatedAt: true,
-			},
-		})
+		const found = await this.users.findByEmailWithPasswordHash(email)
 
 		const valid = await this.passwordHasher.verify(
 			password,
@@ -52,9 +39,9 @@ export class SignInHandler implements ICommandHandler<SignInCommand, TokenPair> 
 
 		if (this.passwordHasher.needsRehash(found.passwordHash)) {
 			this.logger.log('Rehashing password', { userId: found.id })
-			await this.users.update(
-				{ id: found.id },
-				{ passwordHash: await this.passwordHasher.hash(password) },
+			await this.users.updatePasswordHashById(
+				found.id,
+				await this.passwordHasher.hash(password),
 			)
 		}
 

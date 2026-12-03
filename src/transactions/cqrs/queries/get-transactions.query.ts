@@ -1,14 +1,13 @@
 import { Logger, NotFoundException } from '@nestjs/common'
 import { QueryHandler, type IQueryHandler } from '@nestjs/cqrs'
-import { InjectRepository } from '@nestjs/typeorm'
-import { LessThan, type Repository } from 'typeorm'
-import { Wallet } from '../../../wallets/wallets.entity.js'
+import { WalletRepository } from '../../../wallets/wallets.repository.js'
 import {
 	GetTransactionsQueryDto,
 	PaginatedTransactionsResponseDto,
 	TransactionResponseDto,
 } from '../../dtos/index.js'
 import { Transaction } from '../../transactions.entity.js'
+import { TransactionRepository } from '../../transactions.repository.js'
 
 export class GetTransactionsQuery {
 	constructor(
@@ -25,10 +24,8 @@ export class GetTransactionsHandler
 	private readonly logger = new Logger(GetTransactionsHandler.name)
 
 	constructor(
-		@InjectRepository(Wallet)
-		private readonly wallets: Repository<Wallet>,
-		@InjectRepository(Transaction)
-		private readonly transactions: Repository<Transaction>,
+		private readonly wallets: WalletRepository,
+		private readonly transactions: TransactionRepository,
 	) {}
 
 	async execute(
@@ -43,21 +40,14 @@ export class GetTransactionsHandler
 			cursor: params.cursor,
 		})
 
-		const wallet = await this.wallets.findOne({
-			where: { userId },
-			select: { id: true },
-		})
+		const wallet = await this.wallets.findIdByUserId(userId)
 		if (!wallet) {
 			throw new NotFoundException('Carteira não encontrada')
 		}
 
-		const rows = await this.transactions.find({
-			where: {
-				walletId: wallet.id,
-				...(params.cursor ? { id: LessThan(params.cursor) } : {}),
-			},
-			order: { id: 'DESC' },
-			take: limit + 1,
+		const rows = await this.transactions.listByWalletId(wallet.id, {
+			cursor: params.cursor,
+			limit,
 		})
 
 		const hasNextPage = rows.length > limit
