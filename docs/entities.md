@@ -1,15 +1,112 @@
-# Users
+# Entidades do domínio
 
-Representa informações gerais de usuários, como name, email e password.
+Visão geral das entidades de negócio e de como elas se relacionam.
 
-# Wallets
+```mermaid
+erDiagram
+  User ||--|| Wallet : possui
+  Wallet ||--o{ Transaction : registra
 
-Representa informações gerais de uma carteira financeira de um usuário, como saldo (balance) e endereço (addressId), que é o identificador único da carteira, para a possibilidade de receber transferências de outras wallets.
+  User {
+    uuidv7 id PK
+    string name
+    string email UK
+    string password_hash
+  }
 
-Relacionamentos: uma wallet pertence a um usuário (user_id); uma wallet pode ter várias transactions
+  Wallet {
+    uuidv7 id PK
+    numeric balance
+    string address_id UK
+    uuid user_id FK
+  }
 
-# Transactions
+  Transaction {
+    uuidv7 id PK
+    enum status
+    enum operation
+    numeric balance_before
+    numeric balance_after
+    uuid wallet_id FK
+    uuid source_wallet_id FK
+  }
+```
 
-Representa transações realizadas em uma wallet, como depósito, reversão de depósito, transferência, e reversão de transferência, além do status da transação, que pode ser pending ou success. É uma entidade append-only, ou seja, independente da operação realizada, um registro nunca é removido, e sim adicionado, para ter todo o histórico do que aconteceu em uma wallet.
+---
 
-Relacionamentos: uma transaction pertence à uma wallet
+## User
+
+Dados de acesso e identificação do usuário.
+
+| Campo          | Tipo          | Descrição                       |
+| -------------- | ------------- | ------------------------------- |
+| `id`           | `uuid`        | Identificador (`uuidv7()`)      |
+| `name`         | `string`      | Nome                            |
+| `email`        | `string`      | E-mail único                    |
+| `passwordHash` | `string`      | Hash da senha (`password_hash`) |
+| `createdAt`    | `timestamptz` | Criação                         |
+| `updatedAt`    | `timestamptz` | Última atualização              |
+
+**Relacionamentos**
+
+- `1:1` com `Wallet` — cada usuário possui no máximo uma carteira
+
+---
+
+## Wallet
+
+Carteira financeira vinculada a um usuário. O `addressId` identifica a carteira para receber transferências.
+
+| Campo       | Tipo          | Descrição                                 |
+| ----------- | ------------- | ----------------------------------------- |
+| `id`        | `uuid`        | Identificador (`uuidv7()`)                |
+| `balance`   | `numeric`     | Saldo atual                               |
+| `addressId` | `string`      | Endereço único da carteira (`address_id`) |
+| `userId`    | `uuid`        | Usuário dono (`user_id`, único)           |
+| `createdAt` | `timestamptz` | Criação                                   |
+| `updatedAt` | `timestamptz` | Última atualização                        |
+
+**Relacionamentos**
+
+- `1:1` com `User` — pertence a exatamente um usuário
+- `1:N` com `Transaction` — pode ter várias transações
+
+---
+
+## Transaction
+
+Registro append-only do histórico de uma carteira. Operações nunca removem linhas: novos registros documentam depósitos, reversões e transferências enviadas ou recebidas.
+
+| Campo           | Tipo          | Descrição                                  |
+| --------------- | ------------- | ------------------------------------------ |
+| `id`            | `uuid`        | Identificador (`uuidv7()`)                 |
+| `status`        | `enum`        | Situação da transação                      |
+| `operation`     | `enum`        | Tipo de operação                           |
+| `balanceBefore` | `numeric`     | Saldo antes da operação (`balance_before`) |
+| `balanceAfter`  | `numeric`     | Saldo depois da operação (`balance_after`) |
+| `walletId`       | `uuid`        | Carteira dona do registro (`wallet_id`)              |
+| `sourceWalletId` | `uuid?`       | Carteira de origem em `transfer_received` (opcional) |
+| `createdAt`      | `timestamptz` | Criação                                              |
+| `updatedAt`      | `timestamptz` | Última atualização                                   |
+
+### Status
+
+| Valor     | Significado      |
+| --------- | ---------------- |
+| `pending` | Em processamento |
+| `success` | Concluída        |
+
+### Operações
+
+| Valor               | Significado                      |
+| ------------------- | -------------------------------- |
+| `deposit`           | Depósito                         |
+| `deposit_reversal`  | Reversão de depósito             |
+| `transfer_sent`     | Transferência enviada            |
+| `transfer_received` | Transferência recebida           |
+| `transfer_reversal` | Reversão de transferência enviada |
+
+**Relacionamentos**
+
+- `N:1` com `Wallet` (`walletId`) — carteira dona do registro
+- `N:1` opcional com `Wallet` (`sourceWalletId`) — origem de um `transfer_received`
