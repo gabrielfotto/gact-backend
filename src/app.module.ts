@@ -11,6 +11,7 @@ import { EnvironmentVariables, validateEnv } from './env.validation.js'
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js'
 import { UsersModule } from './users/users.module.js'
 import { WalletsModule } from './wallets/wallets.module.js'
+import { TransactionsModule } from './transactions/transactions.module.js';
 
 @Module({
 	imports: [
@@ -59,6 +60,7 @@ import { WalletsModule } from './wallets/wallets.module.js'
 		CqrsModule.forRoot(),
 		UsersModule,
 		WalletsModule,
+		TransactionsModule,
 	],
 	controllers: [AppController],
 	providers: [
