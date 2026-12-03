@@ -32,7 +32,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 		)
 		res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
 			statusCode: 500,
-			message: 'Internal server error',
+			message: 'Erro interno do servidor',
 		})
 	}
 }

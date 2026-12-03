@@ -107,7 +107,7 @@ export function validateEnv(config: Record<string, unknown>) {
 		const messages = errors
 			.map(error => Object.values(error.constraints ?? {}).join(', '))
 			.join('; ')
-		throw new Error(`Invalid environment variables: ${messages}`)
+		throw new Error(`Variáveis de ambiente inválidas: ${messages}`)
 	}
 	return validated
 }

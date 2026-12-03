@@ -29,7 +29,7 @@ export class GetUserHandler
 		})
 		if (!user) {
 			this.logger.warn('User not found', { userId: query.id })
-			throw new NotFoundException('User not found')
+			throw new NotFoundException('Usuário não encontrado')
 		}
 
 		this.logger.log('User fetched', { userId: user.id, email: user.email })

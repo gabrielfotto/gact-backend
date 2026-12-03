@@ -20,7 +20,7 @@ describe('AllExceptionsFilter', () => {
 
 	it('preserves HttpException status and body without logging', () => {
 		const errorSpy = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
-		const exception = new NotFoundException('User not found')
+		const exception = new NotFoundException('Usuário não encontrado')
 
 		filter.catch(exception, host)
 
@@ -40,7 +40,7 @@ describe('AllExceptionsFilter', () => {
 		expect(status).toHaveBeenCalledWith(500)
 		expect(json).toHaveBeenCalledWith({
 			statusCode: 500,
-			message: 'Internal server error',
+			message: 'Erro interno do servidor',
 		})
 		errorSpy.mockRestore()
 	})

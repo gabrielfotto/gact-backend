@@ -46,7 +46,7 @@ export class ResetPasswordHandler implements ICommandHandler<
 			this.logger.warn('Password reset rejected; missing or expired code', {
 				email,
 			})
-			throw new UnauthorizedException('Invalid or expired code')
+			throw new UnauthorizedException('Código inválido ou expirado')
 		}
 
 		if (!verifyPin(pin, entry.pinHash)) {
@@ -74,7 +74,7 @@ export class ResetPasswordHandler implements ICommandHandler<
 					attempts,
 				})
 			}
-			throw new UnauthorizedException('Invalid or expired code')
+			throw new UnauthorizedException('Código inválido ou expirado')
 		}
 
 		const passwordHash = await this.passwordHasher.hash(password)
@@ -83,7 +83,7 @@ export class ResetPasswordHandler implements ICommandHandler<
 
 		if (!result.affected) {
 			this.logger.warn('Password reset rejected; user not found', { email })
-			throw new UnauthorizedException('Invalid or expired code')
+			throw new UnauthorizedException('Código inválido ou expirado')
 		}
 
 		this.logger.log('Password reset succeeded', { email })

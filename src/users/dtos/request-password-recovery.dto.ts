@@ -5,6 +5,6 @@ export class RequestPasswordRecoveryDto {
 	@Transform(({ value }) =>
 		typeof value === 'string' ? value.trim().toLowerCase() : value,
 	)
-	@IsEmail()
+	@IsEmail({}, { message: 'email deve ser um e-mail válido' })
 	email!: string
 }

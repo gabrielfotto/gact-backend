@@ -51,7 +51,7 @@ export class RequestPasswordRecoveryHandler
 		command: RequestPasswordRecoveryCommand,
 	): Promise<RequestPasswordRecoveryResult> {
 		const message =
-			'If an account exists for this email, a recovery code has been sent.'
+			'Se existir uma conta com este e-mail, um código de recuperação foi enviado.'
 		const email = command.data.email
 		this.logger.log('Password recovery requested', { email })
 

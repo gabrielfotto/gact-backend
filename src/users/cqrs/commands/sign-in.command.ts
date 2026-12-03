@@ -47,7 +47,7 @@ export class SignInHandler implements ICommandHandler<SignInCommand, TokenPair> 
 		)
 		if (!valid || !found) {
 			this.logger.warn('Sign-in failed', { email })
-			throw new UnauthorizedException('Invalid email or password')
+			throw new UnauthorizedException('E-mail ou senha inválidos')
 		}
 
 		if (this.passwordHasher.needsRehash(found.passwordHash)) {

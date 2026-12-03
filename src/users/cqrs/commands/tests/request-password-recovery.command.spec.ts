@@ -45,7 +45,7 @@ describe('RequestPasswordRecoveryHandler', () => {
 			handler.execute(new RequestPasswordRecoveryCommand(dto)),
 		).resolves.toEqual({
 			message:
-				'If an account exists for this email, a recovery code has been sent.',
+				'Se existir uma conta com este e-mail, um código de recuperação foi enviado.',
 		})
 		expect(cache.set).not.toHaveBeenCalled()
 		expect(email.send).not.toHaveBeenCalled()
@@ -64,7 +64,7 @@ describe('RequestPasswordRecoveryHandler', () => {
 			handler.execute(new RequestPasswordRecoveryCommand(dto)),
 		).resolves.toEqual({
 			message:
-				'If an account exists for this email, a recovery code has been sent.',
+				'Se existir uma conta com este e-mail, um código de recuperação foi enviado.',
 		})
 
 		expect(cache.set).toHaveBeenCalledWith(

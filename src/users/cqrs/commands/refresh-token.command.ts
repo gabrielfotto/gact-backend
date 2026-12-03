@@ -28,7 +28,7 @@ export class RefreshTokenHandler
 		} catch (error) {
 			if (error instanceof RefreshTokenError) {
 				this.logger.warn('Refresh token rejected')
-				throw new UnauthorizedException('Invalid or expired refresh token')
+				throw new UnauthorizedException('Refresh token inválido ou expirado')
 			}
 			throw error
 		}

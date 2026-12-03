@@ -47,7 +47,7 @@ export class CreateUserHandler implements ICommandHandler<
 				(error.driverError as { code?: string } | undefined)?.code === '23505'
 			) {
 				this.logger.warn('User creation conflict', { email })
-				throw new ConflictException('Email already registered')
+				throw new ConflictException('E-mail já cadastrado')
 			}
 			throw error
 		}
