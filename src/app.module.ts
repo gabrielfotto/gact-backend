@@ -10,6 +10,7 @@ import { AppService } from './app.service.js'
 import { EnvironmentVariables, validateEnv } from './env.validation.js'
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js'
 import { UsersModule } from './users/users.module.js'
+import { WalletsModule } from './wallets/wallets.module.js'
 
 @Module({
 	imports: [
@@ -57,6 +58,7 @@ import { UsersModule } from './users/users.module.js'
 		}),
 		CqrsModule.forRoot(),
 		UsersModule,
+		WalletsModule,
 	],
 	controllers: [AppController],
 	providers: [
