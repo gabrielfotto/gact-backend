@@ -1,0 +1,13 @@
+{
+	"debug.breakpointsView.presentation": "tree",
+	"editor.tabSize": 2,
+	"remote.autoForwardPortsSource": "hybrid",
+	"files.autoSave": "off",
+	"editor.formatOnSave": true,
+	"editor.defaultFormatter": "esbenp.prettier-vscode",
+	"material-icon-theme.activeIconPack": "nest",
+	"material-icon-theme.files.associations": {
+		"*.command.ts": "nest-service",
+		"*.query.ts": "nest-service"
+	}
+}

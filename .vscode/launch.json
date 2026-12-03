@@ -1,0 +1,49 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"type": "node",
+			"request": "attach",
+			"name": "Debug NestJS",
+			"port": 9229,
+			"address": "127.0.0.1",
+			"restart": true,
+			"timeout": 30000,
+			"continueOnAttach": true,
+			"sourceMaps": true,
+			"outFiles": ["${workspaceFolder}/dist/**/*.{js,map}"],
+			"preLaunchTask": "nest: start debug",
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+		},
+		{
+			"type": "node",
+			"request": "attach",
+			"name": "Attach NestJS",
+			"port": 9229,
+			"address": "127.0.0.1",
+			"restart": true,
+			"timeout": 30000,
+			"continueOnAttach": true,
+			"sourceMaps": true,
+			"outFiles": ["${workspaceFolder}/dist/**/*.{js,map}"],
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+		},
+		{
+			"type": "node",
+			"request": "launch",
+			"name": "Debug Vitest (arquivo atual)",
+			"runtimeExecutable": "npx",
+			"runtimeArgs": [
+				"vitest",
+				"run",
+				"--inspect-brk",
+				"--no-file-parallelism",
+				"${relativeFile}"
+			],
+			"console": "integratedTerminal",
+			"autoAttachChildProcesses": true,
+			"envFile": "${workspaceFolder}/.env",
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+		}
+	]
+}
