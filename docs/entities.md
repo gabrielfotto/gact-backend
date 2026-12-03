@@ -25,10 +25,13 @@ erDiagram
     uuidv7 id PK
     enum status
     enum operation
+    numeric value
     numeric balance_before
     numeric balance_after
     uuid wallet_id FK
     uuid source_wallet_id FK
+    uuid original_transaction_id FK
+    uuid related_transaction_id
   }
 ```
 
@@ -77,17 +80,20 @@ Carteira financeira vinculada a um usuário. O `addressId` identifica a carteira
 
 Registro append-only do histórico de uma carteira. Operações nunca removem linhas: novos registros documentam depósitos, reversões e transferências enviadas ou recebidas.
 
-| Campo           | Tipo          | Descrição                                  |
-| --------------- | ------------- | ------------------------------------------ |
-| `id`            | `uuid`        | Identificador (`uuidv7()`)                 |
-| `status`        | `enum`        | Situação da transação                      |
-| `operation`     | `enum`        | Tipo de operação                           |
-| `balanceBefore` | `numeric`     | Saldo antes da operação (`balance_before`) |
-| `balanceAfter`  | `numeric`     | Saldo depois da operação (`balance_after`) |
-| `walletId`       | `uuid`        | Carteira dona do registro (`wallet_id`)              |
-| `sourceWalletId` | `uuid?`       | Carteira de origem em `transfer_received` (opcional) |
-| `createdAt`      | `timestamptz` | Criação                                              |
-| `updatedAt`      | `timestamptz` | Última atualização                                   |
+| Campo                   | Tipo          | Descrição                                                              |
+| ----------------------- | ------------- | ---------------------------------------------------------------------- |
+| `id`                    | `uuid`        | Identificador (`uuidv7()`)                                             |
+| `status`                | `enum`        | Situação da transação                                                  |
+| `operation`             | `enum`        | Tipo de operação                                                       |
+| `value`                 | `numeric`     | Valor da operação                                                      |
+| `balanceBefore`         | `numeric`     | Saldo antes da operação (`balance_before`)                             |
+| `balanceAfter`          | `numeric`     | Saldo depois da operação (`balance_after`)                             |
+| `walletId`              | `uuid`        | Carteira dona do registro (`wallet_id`)                                |
+| `sourceWalletId`        | `uuid?`       | Carteira de origem em `transfer_received` (opcional)                   |
+| `originalTransactionId` | `uuid?`       | Transaction revertida (`original_transaction_id`, em `*_reversal`)     |
+| `relatedTransactionId`  | `uuid?`       | Pareia pernas de uma transferência/reversão (`related_transaction_id`) |
+| `createdAt`             | `timestamptz` | Criação                                                                |
+| `updatedAt`             | `timestamptz` | Última atualização                                                     |
 
 ### Status
 
@@ -98,15 +104,16 @@ Registro append-only do histórico de uma carteira. Operações nunca removem li
 
 ### Operações
 
-| Valor               | Significado                      |
-| ------------------- | -------------------------------- |
-| `deposit`           | Depósito                         |
-| `deposit_reversal`  | Reversão de depósito             |
-| `transfer_sent`     | Transferência enviada            |
-| `transfer_received` | Transferência recebida           |
-| `transfer_reversal` | Reversão de transferência enviada |
+| Valor               | Significado                                         |
+| ------------------- | --------------------------------------------------- |
+| `deposit`           | Depósito                                            |
+| `deposit_reversal`  | Reversão de depósito                                |
+| `transfer_sent`     | Transferência enviada                               |
+| `transfer_received` | Transferência recebida (criada pelo sistema)        |
+| `transfer_reversal` | Reversão de transferência (sender credita; dest debita) |
 
 **Relacionamentos**
 
 - `N:1` com `Wallet` (`walletId`) — carteira dona do registro
 - `N:1` opcional com `Wallet` (`sourceWalletId`) — origem de um `transfer_received`
+- `N:1` opcional com `Transaction` (`originalTransactionId`) — lançamento original em reversões

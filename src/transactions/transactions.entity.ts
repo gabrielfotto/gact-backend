@@ -5,6 +5,7 @@ import {
 	JoinColumn,
 	ManyToOne,
 	PrimaryColumn,
+	type Relation,
 	UpdateDateColumn,
 } from 'typeorm'
 import { Wallet } from '../wallets/wallets.entity.js'
@@ -33,6 +34,9 @@ export class Transaction {
 	@Column({ type: 'enum', enum: TransactionOperation })
 	operation: TransactionOperation
 
+	@Column({ type: 'numeric', precision: 18, scale: 2 })
+	value: string
+
 	@Column({ name: 'balance_before', type: 'numeric', precision: 18, scale: 2 })
 	balanceBefore: string
 
@@ -46,14 +50,24 @@ export class Transaction {
 		onDelete: 'CASCADE',
 	})
 	@JoinColumn({ name: 'wallet_id' })
-	wallet: Wallet
+	wallet: Relation<Wallet>
 
 	@Column({ name: 'source_wallet_id', type: 'uuid', nullable: true })
 	sourceWalletId?: string | null
 
 	@ManyToOne(() => Wallet, { nullable: true, onDelete: 'SET NULL' })
 	@JoinColumn({ name: 'source_wallet_id' })
-	sourceWallet?: Wallet | null
+	sourceWallet?: Relation<Wallet> | null
+
+	@Column({ name: 'original_transaction_id', type: 'uuid', nullable: true })
+	originalTransactionId?: string | null
+
+	@ManyToOne(() => Transaction, { nullable: true, onDelete: 'SET NULL' })
+	@JoinColumn({ name: 'original_transaction_id' })
+	originalTransaction?: Relation<Transaction> | null
+
+	@Column({ name: 'related_transaction_id', type: 'uuid', nullable: true })
+	relatedTransactionId?: string | null
 
 	@CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
 	createdAt: Date
