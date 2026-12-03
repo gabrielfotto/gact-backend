@@ -6,6 +6,7 @@ import {
 	OneToMany,
 	OneToOne,
 	PrimaryColumn,
+	type Relation,
 	UpdateDateColumn,
 } from 'typeorm'
 import { Transaction } from '../transactions/transactions.entity.js'
@@ -25,12 +26,12 @@ export class Wallet {
 	@Column({ name: 'user_id', unique: true })
 	userId: string
 
-	@OneToOne(() => User, (user) => user.wallet, { onDelete: 'CASCADE' })
+	@OneToOne(() => User, user => user.wallet, { onDelete: 'CASCADE' })
 	@JoinColumn({ name: 'user_id' })
-	user: User
+	user: Relation<User>
 
-	@OneToMany(() => Transaction, (transaction) => transaction.wallet)
-	transactions: Transaction[]
+	@OneToMany(() => Transaction, transaction => transaction.wallet)
+	transactions: Relation<Transaction[]>
 
 	@CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
 	createdAt: Date
