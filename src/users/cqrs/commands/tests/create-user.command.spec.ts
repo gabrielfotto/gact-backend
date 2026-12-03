@@ -2,9 +2,10 @@ import { ConflictException } from '@nestjs/common'
 import { PasswordHasher } from '@nestjs/authentication'
 import { QueryFailedError } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { WalletRepository } from '../../../../wallets/wallets.repository.js'
 import { CreateUserDto } from '../../../dtos/create-user.dto.js'
 import { User } from '../../../users.entity.js'
-import { Wallet } from '../../../../wallets/wallets.entity.js'
+import { UserRepository } from '../../../users.repository.js'
 import { CreateUserCommand, CreateUserHandler } from '../create-user.command.js'
 
 describe('CreateUserHandler', () => {
@@ -13,22 +14,14 @@ describe('CreateUserHandler', () => {
 	}
 
 	const users = {
-		create: vi.fn(),
-		save: vi.fn(),
+		insert: vi.fn(),
 	}
 
 	const wallets = {
-		create: vi.fn(),
-		save: vi.fn(),
+		createWithUniqueAddress: vi.fn(),
 	}
 
-	const manager = {
-		getRepository: vi.fn((entity: unknown) => {
-			if (entity === User) return users
-			if (entity === Wallet) return wallets
-			throw new Error(`Unexpected repository: ${String(entity)}`)
-		}),
-	}
+	const manager = {}
 
 	const dataSource = {
 		transaction: vi.fn(async (fn: (m: typeof manager) => Promise<unknown>) =>
@@ -40,14 +33,16 @@ describe('CreateUserHandler', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks()
-		users.create.mockImplementation((value: Partial<User>) => value)
-		wallets.create.mockImplementation((value: Partial<Wallet>) => value)
-		wallets.save.mockImplementation(async (value: Partial<Wallet>) => ({
+		wallets.createWithUniqueAddress.mockResolvedValue({
 			id: 'wallet-1',
-			...value,
-		}))
+			userId: 'user-1',
+			addressId: '7K2M9XQH',
+			balance: '0.00',
+		})
 		handler = new CreateUserHandler(
 			dataSource as never,
+			users as unknown as UserRepository,
+			wallets as unknown as WalletRepository,
 			passwordHasher as unknown as PasswordHasher,
 		)
 	})
@@ -60,7 +55,7 @@ describe('CreateUserHandler', () => {
 		})
 		const createdAt = new Date('2026-01-01T00:00:00.000Z')
 		passwordHasher.hash.mockResolvedValue('hashed-password')
-		users.save.mockResolvedValue({
+		users.insert.mockResolvedValue({
 			id: 'user-1',
 			name: dto.name,
 			email: dto.email,
@@ -73,19 +68,14 @@ describe('CreateUserHandler', () => {
 
 		expect(passwordHasher.hash).toHaveBeenCalledWith('SecurePass1!')
 		expect(dataSource.transaction).toHaveBeenCalledOnce()
-		expect(users.save).toHaveBeenCalledWith({
+		expect(users.insert).toHaveBeenCalledWith(manager, {
 			name: 'Ada Lovelace',
 			email: 'ada@example.com',
 			passwordHash: 'hashed-password',
 		})
-		expect(wallets.save).toHaveBeenCalledWith(
-			expect.objectContaining({
-				userId: 'user-1',
-				balance: '0.00',
-				addressId: expect.stringMatching(
-					/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/,
-				),
-			}),
+		expect(wallets.createWithUniqueAddress).toHaveBeenCalledWith(
+			manager,
+			'user-1',
 		)
 		expect(result).toEqual({
 			id: 'user-1',
@@ -95,43 +85,6 @@ describe('CreateUserHandler', () => {
 		})
 	})
 
-	it('retries wallet save when address_id collides', async () => {
-		const dto = Object.assign(new CreateUserDto(), {
-			name: 'Ada Lovelace',
-			email: 'ada@example.com',
-			password: 'SecurePass1!',
-		})
-		passwordHasher.hash.mockResolvedValue('hashed-password')
-		users.save.mockResolvedValue({
-			id: 'user-1',
-			name: dto.name,
-			email: dto.email,
-			passwordHash: 'hashed-password',
-			createdAt: new Date(),
-			updatedAt: new Date(),
-		} satisfies User)
-
-		wallets.save
-			.mockRejectedValueOnce(
-				new QueryFailedError('INSERT', [], {
-					code: '23505',
-					constraint: 'UQ_wallets_address_id',
-					detail: 'Key (address_id)=(AAAAAAA2) already exists.',
-				} as Error),
-			)
-			.mockResolvedValueOnce({
-				id: 'wallet-1',
-				userId: 'user-1',
-				addressId: '7K2M9XQH',
-				balance: '0.00',
-			})
-
-		await expect(
-			handler.execute(new CreateUserCommand(dto)),
-		).resolves.toMatchObject({ id: 'user-1' })
-		expect(wallets.save).toHaveBeenCalledTimes(2)
-	})
-
 	it('maps unique email violations to ConflictException', async () => {
 		const dto = Object.assign(new CreateUserDto(), {
 			name: 'Ada Lovelace',
@@ -139,7 +92,7 @@ describe('CreateUserHandler', () => {
 			password: 'SecurePass1!',
 		})
 		passwordHasher.hash.mockResolvedValue('hashed-password')
-		users.save.mockRejectedValue(
+		users.insert.mockRejectedValue(
 			new QueryFailedError('INSERT', [], {
 				code: '23505',
 				constraint: 'UQ_users_email',
@@ -150,6 +103,6 @@ describe('CreateUserHandler', () => {
 		await expect(
 			handler.execute(new CreateUserCommand(dto)),
 		).rejects.toBeInstanceOf(ConflictException)
-		expect(wallets.save).not.toHaveBeenCalled()
+		expect(wallets.createWithUniqueAddress).not.toHaveBeenCalled()
 	})
 })

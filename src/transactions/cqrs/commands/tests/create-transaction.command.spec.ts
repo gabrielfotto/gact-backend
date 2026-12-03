@@ -4,6 +4,8 @@ import {
 	NotFoundException,
 } from '@nestjs/common'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Wallet } from '../../../../wallets/wallets.entity.js'
+import { WalletRepository } from '../../../../wallets/wallets.repository.js'
 import { CreateTransactionDto } from '../../../dtos/create-transaction.dto.js'
 import { CreateTransactionOperation } from '../../../dtos/index.js'
 import {
@@ -11,7 +13,7 @@ import {
 	TransactionOperation,
 	TransactionStatus,
 } from '../../../transactions.entity.js'
-import { Wallet } from '../../../../wallets/wallets.entity.js'
+import { TransactionRepository } from '../../../transactions.repository.js'
 import {
 	CreateTransactionCommand,
 	CreateTransactionHandler,
@@ -38,27 +40,23 @@ describe('CreateTransactionHandler', () => {
 	let transactions: Transaction[]
 	let handler: CreateTransactionHandler
 
-	const walletRepo = {
-		findOne: vi.fn(),
-		update: vi.fn(),
-		createQueryBuilder: vi.fn(),
+	const wallets = {
+		findByUserId: vi.fn(),
+		findByAddressId: vi.fn(),
+		lockByUserId: vi.fn(),
+		lockById: vi.fn(),
+		updateBalance: vi.fn(),
 	}
 
-	const transactionRepo = {
-		findOne: vi.fn(),
-		exists: vi.fn(),
-		create: vi.fn(),
-		save: vi.fn(),
+	const transactionsRepo = {
+		findById: vi.fn(),
+		findTransferReceived: vi.fn(),
+		existsReversal: vi.fn(),
+		insert: vi.fn(),
+		nextUuid: vi.fn(),
 	}
 
-	const manager = {
-		getRepository: vi.fn((entity: unknown) => {
-			if (entity === Wallet) return walletRepo
-			if (entity === Transaction) return transactionRepo
-			throw new Error(`Unexpected repository: ${String(entity)}`)
-		}),
-		query: vi.fn(),
-	}
+	const manager = {}
 
 	const dataSource = {
 		transaction: vi.fn(async (fn: (m: typeof manager) => Promise<unknown>) =>
@@ -84,98 +82,65 @@ describe('CreateTransactionHandler', () => {
 		])
 		transactions = []
 
-		walletRepo.findOne.mockImplementation(
-			async ({
-				where,
-			}: {
-				where: { userId?: string; addressId?: string; id?: string }
-			}) => {
-				if (where.userId) return walletsByUserId.get(where.userId) ?? null
-				if (where.addressId) return walletsByAddress.get(where.addressId) ?? null
-				if (where.id) return walletsById.get(where.id) ?? null
-				return null
+		wallets.findByUserId.mockImplementation(
+			async (_manager: unknown, userId: string) =>
+				walletsByUserId.get(userId) ?? null,
+		)
+		wallets.findByAddressId.mockImplementation(
+			async (_manager: unknown, addressId: string) =>
+				walletsByAddress.get(addressId) ?? null,
+		)
+		wallets.lockByUserId.mockImplementation(
+			async (_manager: unknown, userId: string) =>
+				walletsByUserId.get(userId) ?? null,
+		)
+		wallets.lockById.mockImplementation(
+			async (_manager: unknown, id: string) => walletsById.get(id) ?? null,
+		)
+		wallets.updateBalance.mockImplementation(
+			async (_manager: unknown, walletId: string, balance: string) => {
+				const wallet = walletsById.get(walletId)
+				if (wallet) wallet.balance = balance
 			},
 		)
 
-		walletRepo.update.mockImplementation(
-			async (
-				criteria: { id: string },
-				changes: { balance: string },
-			) => {
-				const wallet = walletsById.get(criteria.id)
-				if (wallet) {
-					wallet.balance = changes.balance
-				}
-				return { affected: wallet ? 1 : 0 }
+		transactionsRepo.findById.mockImplementation(
+			async (_manager: unknown, id: string) =>
+				transactions.find(tx => tx.id === id) ?? null,
+		)
+		transactionsRepo.findTransferReceived.mockImplementation(
+			async (_manager: unknown, relatedTransactionId: string) =>
+				transactions.find(
+					tx =>
+						tx.relatedTransactionId === relatedTransactionId &&
+						tx.operation === TransactionOperation.TransferReceived,
+				) ?? null,
+		)
+		transactionsRepo.existsReversal.mockImplementation(
+			async (_manager: unknown, originalTransactionId: string) =>
+				transactions.some(
+					tx => tx.originalTransactionId === originalTransactionId,
+				),
+		)
+		transactionsRepo.insert.mockImplementation(
+			async (_manager: unknown, value: Partial<Transaction>) => {
+				const saved = {
+					id: `tx-${transactions.length + 1}`,
+					createdAt: new Date('2026-01-01T00:00:00.000Z'),
+					updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+					...value,
+				} as Transaction
+				transactions.push(saved)
+				return saved
 			},
 		)
+		transactionsRepo.nextUuid.mockResolvedValue('related-1')
 
-		walletRepo.createQueryBuilder.mockImplementation(() => {
-			const state: { userId?: string; id?: string } = {}
-			const qb = {
-				setLock: vi.fn().mockReturnThis(),
-				where: vi.fn((clause: string, params: Record<string, string>) => {
-					if (clause.includes('user_id')) state.userId = params.userId
-					if (clause.includes('wallet.id') || clause.includes('.id')) {
-						state.id = params.id
-					}
-					return qb
-				}),
-				getOne: vi.fn(async () => {
-					if (state.userId) return walletsByUserId.get(state.userId) ?? null
-					if (state.id) return walletsById.get(state.id) ?? null
-					return null
-				}),
-			}
-			return qb
-		})
-
-		transactionRepo.create.mockImplementation(
-			(value: Partial<Transaction>) => value,
+		handler = new CreateTransactionHandler(
+			dataSource as never,
+			wallets as unknown as WalletRepository,
+			transactionsRepo as unknown as TransactionRepository,
 		)
-		transactionRepo.save.mockImplementation(async (value: Partial<Transaction>) => {
-			const saved = {
-				id: `tx-${transactions.length + 1}`,
-				createdAt: new Date('2026-01-01T00:00:00.000Z'),
-				updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-				...value,
-			} as Transaction
-			transactions.push(saved)
-			return saved
-		})
-		transactionRepo.findOne.mockImplementation(
-			async ({
-				where,
-			}: {
-				where: Partial<Transaction>
-			}) => {
-				return (
-					transactions.find(tx => {
-						return Object.entries(where).every(
-							([key, expected]) =>
-								tx[key as keyof Transaction] === expected,
-						)
-					}) ?? null
-				)
-			},
-		)
-		transactionRepo.exists.mockImplementation(
-			async ({
-				where,
-			}: {
-				where: Partial<Transaction>
-			}) => {
-				return transactions.some(tx =>
-					Object.entries(where).every(
-						([key, expected]) => tx[key as keyof Transaction] === expected,
-					),
-				)
-			},
-		)
-
-		manager.query.mockResolvedValue([{ id: 'related-1' }])
-
-		handler = new CreateTransactionHandler(dataSource as never)
 	})
 
 	it('credits the wallet on deposit and returns balances', async () => {
@@ -197,9 +162,10 @@ describe('CreateTransactionHandler', () => {
 			walletId: 'wallet-sender',
 		})
 		expect(walletsById.get('wallet-sender')!.balance).toBe('125.50')
-		expect(walletRepo.update).toHaveBeenCalledWith(
-			{ id: 'wallet-sender' },
-			{ balance: '125.50' },
+		expect(wallets.updateBalance).toHaveBeenCalledWith(
+			manager,
+			'wallet-sender',
+			'125.50',
 		)
 	})
 
@@ -214,9 +180,7 @@ describe('CreateTransactionHandler', () => {
 			new CreateTransactionCommand('user-1', dto),
 		)
 
-		expect(walletRepo.findOne).toHaveBeenCalledWith({
-			where: { addressId: '7K2M9XQH' },
-		})
+		expect(wallets.findByAddressId).toHaveBeenCalledWith(manager, '7K2M9XQH')
 		expect(result.operation).toBe(TransactionOperation.TransferSent)
 		expect(result.relatedTransactionId).toBe('related-1')
 		expect(result.walletBalanceBefore).toBe('100.00')
@@ -351,7 +315,7 @@ describe('CreateTransactionHandler', () => {
 		)
 		walletsById.get('wallet-sender')!.balance = '80.00'
 		walletsById.get('wallet-dest')!.balance = '70.00'
-		manager.query.mockResolvedValue([{ id: 'rev-pair' }])
+		transactionsRepo.nextUuid.mockResolvedValue('rev-pair')
 
 		const dto = Object.assign(new CreateTransactionDto(), {
 			operation: CreateTransactionOperation.ReverseTransfer,

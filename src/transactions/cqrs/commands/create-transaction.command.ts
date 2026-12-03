@@ -6,10 +6,11 @@ import {
 } from '@nestjs/common'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
 import { InjectDataSource } from '@nestjs/typeorm'
-import { DataSource, type EntityManager, type Repository } from 'typeorm'
+import { DataSource, type EntityManager } from 'typeorm'
 import { normalizeWalletAddress } from '../../../wallets/wallet-address.js'
 import { Wallet } from '../../../wallets/wallets.entity.js'
 import { WalletModel } from '../../../wallets/wallets.model.js'
+import { WalletRepository } from '../../../wallets/wallets.repository.js'
 import {
 	CreateTransactionDto,
 	CreateTransactionOperation,
@@ -31,6 +32,7 @@ import {
 	TransactionDomainError,
 	TransactionModel,
 } from '../../transactions.model.js'
+import { TransactionRepository } from '../../transactions.repository.js'
 
 export class CreateTransactionCommand {
 	constructor(
@@ -49,6 +51,8 @@ export class CreateTransactionHandler implements ICommandHandler<
 	constructor(
 		@InjectDataSource()
 		private readonly dataSource: DataSource,
+		private readonly wallets: WalletRepository,
+		private readonly transactions: TransactionRepository,
 	) {}
 
 	async execute(
@@ -74,22 +78,22 @@ export class CreateTransactionHandler implements ICommandHandler<
 	): Promise<Transaction> {
 		switch (data.operation) {
 			case CreateTransactionOperation.Deposit:
-				return this.deposited(manager, userId, data.value!)
+				return this.deposit(manager, userId, data.value!)
 			case CreateTransactionOperation.ReverseDeposit:
-				return this.depositReversed(
+				return this.reverseDeposit(
 					manager,
 					userId,
 					data.originalTransactionId!,
 				)
 			case CreateTransactionOperation.Transfer:
-				return this.transferSent(
+				return this.transfer(
 					manager,
 					userId,
 					data.value!,
 					data.destinationAddressId!,
 				)
 			case CreateTransactionOperation.ReverseTransfer:
-				return this.transferReversed(
+				return this.reverseTransfer(
 					manager,
 					userId,
 					data.originalTransactionId!,
@@ -99,19 +103,19 @@ export class CreateTransactionHandler implements ICommandHandler<
 		}
 	}
 
-	private async deposited(
+	private async deposit(
 		manager: EntityManager,
 		userId: string,
 		value: string,
 	): Promise<Transaction> {
-		const wallet = await this.lockWalletByUserId(manager, userId)
+		const wallet = await this.requireLockedWalletByUserId(manager, userId)
 		const amount = formatAmount(parseAmount(value))
 		const walletBalanceBefore = formatAmount(parseAmount(wallet.balance))
 		const walletBalanceAfter = addAmount(walletBalanceBefore, amount)
 
-		await this.updateBalance(manager, wallet.id, walletBalanceAfter)
+		await this.wallets.updateBalance(manager, wallet.id, walletBalanceAfter)
 
-		return this.insertTransaction(manager, {
+		return this.transactions.insert(manager, {
 			status: TransactionStatus.Success,
 			operation: toLedgerOperation(CreateTransactionOperation.Deposit),
 			value: amount,
@@ -121,12 +125,12 @@ export class CreateTransactionHandler implements ICommandHandler<
 		})
 	}
 
-	private async depositReversed(
+	private async reverseDeposit(
 		manager: EntityManager,
 		userId: string,
 		originalTransactionId: string,
 	): Promise<Transaction> {
-		const wallet = await this.lockWalletByUserId(manager, userId)
+		const wallet = await this.requireLockedWalletByUserId(manager, userId)
 		const originalTransaction = await this.requireOriginal(
 			manager,
 			originalTransactionId,
@@ -148,13 +152,11 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		const walletBalanceBefore = formatAmount(parseAmount(wallet.balance))
 		const walletBalanceAfter = subtractAmount(walletBalanceBefore, value)
-		await this.updateBalance(manager, wallet.id, walletBalanceAfter)
+		await this.wallets.updateBalance(manager, wallet.id, walletBalanceAfter)
 
-		return this.insertTransaction(manager, {
+		return this.transactions.insert(manager, {
 			status: TransactionStatus.Success,
-			operation: toLedgerOperation(
-				CreateTransactionOperation.ReverseDeposit,
-			),
+			operation: toLedgerOperation(CreateTransactionOperation.ReverseDeposit),
 			value,
 			walletBalanceBefore,
 			walletBalanceAfter,
@@ -163,26 +165,21 @@ export class CreateTransactionHandler implements ICommandHandler<
 		})
 	}
 
-	private async transferSent(
+	private async transfer(
 		manager: EntityManager,
 		userId: string,
 		value: string,
 		destinationAddressId: string,
 	): Promise<Transaction> {
-		const senderWalletLookup = await manager.getRepository(Wallet).findOne({
-			where: { userId },
-		})
+		const senderWalletLookup = await this.wallets.findByUserId(manager, userId)
 		if (!senderWalletLookup) {
 			throw new NotFoundException('Carteira não encontrada')
 		}
 
-		const destinationWalletLookup = await manager
-			.getRepository(Wallet)
-			.findOne({
-				where: {
-					addressId: normalizeWalletAddress(destinationAddressId),
-				},
-			})
+		const destinationWalletLookup = await this.wallets.findByAddressId(
+			manager,
+			normalizeWalletAddress(destinationAddressId),
+		)
 		if (!destinationWalletLookup) {
 			throw new NotFoundException('Carteira de destino não encontrada')
 		}
@@ -211,7 +208,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 			throw new BadRequestException('Saldo insuficiente')
 		}
 
-		const relatedTransactionId = await this.nextUuid(manager)
+		const relatedTransactionId = await this.transactions.nextUuid(manager)
 
 		const senderWalletBalanceBefore = formatAmount(
 			parseAmount(senderWallet.balance),
@@ -228,14 +225,18 @@ export class CreateTransactionHandler implements ICommandHandler<
 			amount,
 		)
 
-		await this.updateBalance(manager, senderWallet.id, senderWalletBalanceAfter)
-		await this.updateBalance(
+		await this.wallets.updateBalance(
+			manager,
+			senderWallet.id,
+			senderWalletBalanceAfter,
+		)
+		await this.wallets.updateBalance(
 			manager,
 			destinationWallet.id,
 			destinationWalletBalanceAfter,
 		)
 
-		const transferSentTransaction = await this.insertTransaction(manager, {
+		const transferSentTransaction = await this.transactions.insert(manager, {
 			status: TransactionStatus.Success,
 			operation: toLedgerOperation(CreateTransactionOperation.Transfer),
 			value: amount,
@@ -245,7 +246,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 			relatedTransactionId,
 		})
 
-		await this.insertTransaction(manager, {
+		await this.transactions.insert(manager, {
 			status: TransactionStatus.Success,
 			operation: TransactionOperation.TransferReceived,
 			value: amount,
@@ -259,14 +260,12 @@ export class CreateTransactionHandler implements ICommandHandler<
 		return transferSentTransaction
 	}
 
-	private async transferReversed(
+	private async reverseTransfer(
 		manager: EntityManager,
 		userId: string,
 		originalTransactionId: string,
 	): Promise<Transaction> {
-		const senderWalletLookup = await manager.getRepository(Wallet).findOne({
-			where: { userId },
-		})
+		const senderWalletLookup = await this.wallets.findByUserId(manager, userId)
 		if (!senderWalletLookup) {
 			throw new NotFoundException('Carteira não encontrada')
 		}
@@ -282,14 +281,11 @@ export class CreateTransactionHandler implements ICommandHandler<
 		const originalModel = TransactionModel.fromEntity(originalTransaction)
 		const value = originalModel.reversalValue
 
-		const transferReceivedTransaction = await manager
-			.getRepository(Transaction)
-			.findOne({
-				where: {
-					relatedTransactionId: originalModel.relatedTransactionId!,
-					operation: TransactionOperation.TransferReceived,
-				},
-			})
+		const transferReceivedTransaction =
+			await this.transactions.findTransferReceived(
+				manager,
+				originalModel.relatedTransactionId!,
+			)
 		if (!transferReceivedTransaction) {
 			throw new NotFoundException(
 				'Transação transfer_received relacionada não encontrada',
@@ -312,7 +308,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 			)
 		}
 
-		const relatedTransactionId = await this.nextUuid(manager)
+		const relatedTransactionId = await this.transactions.nextUuid(manager)
 
 		const senderWalletBalanceBefore = formatAmount(
 			parseAmount(senderWallet.balance),
@@ -329,18 +325,18 @@ export class CreateTransactionHandler implements ICommandHandler<
 			value,
 		)
 
-		await this.updateBalance(
+		await this.wallets.updateBalance(
 			manager,
 			senderWallet.id,
 			senderWalletBalanceAfter,
 		)
-		await this.updateBalance(
+		await this.wallets.updateBalance(
 			manager,
 			destinationWallet.id,
 			destinationWalletBalanceAfter,
 		)
 
-		const senderReversalTransaction = await this.insertTransaction(manager, {
+		const senderReversalTransaction = await this.transactions.insert(manager, {
 			status: TransactionStatus.Success,
 			operation: toLedgerOperation(
 				CreateTransactionOperation.ReverseTransfer,
@@ -353,7 +349,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 			relatedTransactionId,
 		})
 
-		await this.insertTransaction(manager, {
+		await this.transactions.insert(manager, {
 			status: TransactionStatus.Success,
 			operation: toLedgerOperation(
 				CreateTransactionOperation.ReverseTransfer,
@@ -379,8 +375,14 @@ export class CreateTransactionHandler implements ICommandHandler<
 			senderWalletId < destinationWalletId
 				? [senderWalletId, destinationWalletId]
 				: [destinationWalletId, senderWalletId]
-		const firstWallet = await this.lockWalletById(manager, firstWalletId)
-		const secondWallet = await this.lockWalletById(manager, secondWalletId)
+		const firstWallet = await this.requireLockedWalletById(
+			manager,
+			firstWalletId,
+		)
+		const secondWallet = await this.requireLockedWalletById(
+			manager,
+			secondWalletId,
+		)
 		const senderWallet =
 			firstWallet.id === senderWalletId ? firstWallet : secondWallet
 		const destinationWallet =
@@ -388,32 +390,22 @@ export class CreateTransactionHandler implements ICommandHandler<
 		return [senderWallet, destinationWallet]
 	}
 
-	private async lockWalletByUserId(
+	private async requireLockedWalletByUserId(
 		manager: EntityManager,
 		userId: string,
 	): Promise<Wallet> {
-		const wallet = await manager
-			.getRepository(Wallet)
-			.createQueryBuilder('wallet')
-			.setLock('pessimistic_write')
-			.where('wallet.user_id = :userId', { userId })
-			.getOne()
+		const wallet = await this.wallets.lockByUserId(manager, userId)
 		if (!wallet) {
 			throw new NotFoundException('Carteira não encontrada')
 		}
 		return wallet
 	}
 
-	private async lockWalletById(
+	private async requireLockedWalletById(
 		manager: EntityManager,
 		id: string,
 	): Promise<Wallet> {
-		const wallet = await manager
-			.getRepository(Wallet)
-			.createQueryBuilder('wallet')
-			.setLock('pessimistic_write')
-			.where('wallet.id = :id', { id })
-			.getOne()
+		const wallet = await this.wallets.lockById(manager, id)
 		if (!wallet) {
 			throw new NotFoundException('Carteira não encontrada')
 		}
@@ -426,11 +418,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 		expectedOperation: TransactionOperation,
 		walletId: string,
 	): Promise<Transaction> {
-		const originalTransaction = await manager
-			.getRepository(Transaction)
-			.findOne({
-				where: { id },
-			})
+		const originalTransaction = await this.transactions.findById(manager, id)
 		if (!originalTransaction) {
 			throw new NotFoundException('Transação original não encontrada')
 		}
@@ -453,36 +441,13 @@ export class CreateTransactionHandler implements ICommandHandler<
 		manager: EntityManager,
 		originalTransactionId: string,
 	): Promise<void> {
-		const alreadyReversed = await manager.getRepository(Transaction).exists({
-			where: { originalTransactionId },
-		})
+		const alreadyReversed = await this.transactions.existsReversal(
+			manager,
+			originalTransactionId,
+		)
 		if (alreadyReversed) {
 			throw new ConflictException('Transação já foi revertida')
 		}
-	}
-
-	private async updateBalance(
-		manager: EntityManager,
-		walletId: string,
-		balance: string,
-	): Promise<void> {
-		await manager.getRepository(Wallet).update({ id: walletId }, { balance })
-	}
-
-	private async insertTransaction(
-		manager: EntityManager,
-		data: Partial<Transaction>,
-	): Promise<Transaction> {
-		const transactionRepository: Repository<Transaction> =
-			manager.getRepository(Transaction)
-		return transactionRepository.save(transactionRepository.create(data))
-	}
-
-	private async nextUuid(manager: EntityManager): Promise<string> {
-		const rows = (await manager.query('SELECT uuidv7() AS id')) as Array<{
-			id: string
-		}>
-		return rows[0]!.id
 	}
 }
 

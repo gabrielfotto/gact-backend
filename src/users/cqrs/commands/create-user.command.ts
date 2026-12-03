@@ -2,19 +2,12 @@ import { ConflictException, Logger } from '@nestjs/common'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { PasswordHasher } from '@nestjs/authentication'
-import {
-	DataSource,
-	QueryFailedError,
-	type EntityManager,
-	type Repository,
-} from 'typeorm'
-import { generateWalletAddress } from '../../../wallets/wallet-address.js'
-import { Wallet } from '../../../wallets/wallets.entity.js'
+import { DataSource, QueryFailedError, type EntityManager } from 'typeorm'
+import { WalletRepository } from '../../../wallets/wallets.repository.js'
 import { CreateUserDto } from '../../dtos/create-user.dto.js'
 import { UserResponseDto } from '../../dtos/user-response.dto.js'
 import { User } from '../../users.entity.js'
-
-const MAX_ADDRESS_ATTEMPTS = 5
+import { UserRepository } from '../../users.repository.js'
 
 export class CreateUserCommand {
 	constructor(public readonly data: CreateUserDto) {}
@@ -30,6 +23,8 @@ export class CreateUserHandler implements ICommandHandler<
 	constructor(
 		@InjectDataSource()
 		private readonly dataSource: DataSource,
+		private readonly users: UserRepository,
+		private readonly wallets: WalletRepository,
 		private readonly passwordHasher: PasswordHasher,
 	) {}
 
@@ -66,51 +61,9 @@ export class CreateUserHandler implements ICommandHandler<
 		manager: EntityManager,
 		data: { name: string; email: string; passwordHash: string },
 	): Promise<User> {
-		const users = manager.getRepository(User)
-		const wallets = manager.getRepository(Wallet)
-
-		const user = await users.save(
-			users.create({
-				name: data.name,
-				email: data.email,
-				passwordHash: data.passwordHash,
-			}),
-		)
-
-		await this.createWalletWithUniqueAddress(wallets, user.id)
-
+		const user = await this.users.insert(manager, data)
+		await this.wallets.createWithUniqueAddress(manager, user.id)
 		return user
-	}
-
-	private async createWalletWithUniqueAddress(
-		wallets: Repository<Wallet>,
-		userId: string,
-	): Promise<Wallet> {
-		for (let attempt = 1; attempt <= MAX_ADDRESS_ATTEMPTS; attempt++) {
-			const addressId = generateWalletAddress()
-			try {
-				return await wallets.save(
-					wallets.create({
-						userId,
-						addressId,
-						balance: '0.00',
-					}),
-				)
-			} catch (error) {
-				if (isAddressUniqueViolation(error) && attempt < MAX_ADDRESS_ATTEMPTS) {
-					this.logger.warn('Wallet address collision; retrying', {
-						attempt,
-						addressId,
-					})
-					continue
-				}
-				throw error
-			}
-		}
-
-		throw new ConflictException(
-			'Não foi possível gerar um endereço único para a carteira',
-		)
 	}
 }
 
