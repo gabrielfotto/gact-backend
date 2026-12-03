@@ -8,10 +8,11 @@ import { TypeOrmModule } from '@nestjs/typeorm'
 import { AppController } from './app.controller.js'
 import { AppService } from './app.service.js'
 import { EnvironmentVariables, validateEnv } from './env.validation.js'
+import { buildTypeOrmOptions } from './shared/database/index.js'
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js'
 import { UsersModule } from './users/users.module.js'
 import { WalletsModule } from './wallets/wallets.module.js'
-import { TransactionsModule } from './transactions/transactions.module.js';
+import { TransactionsModule } from './transactions/transactions.module.js'
 
 @Module({
 	imports: [
@@ -39,23 +40,16 @@ import { TransactionsModule } from './transactions/transactions.module.js';
 		}),
 		TypeOrmModule.forRootAsync({
 			inject: [ConfigService],
-			useFactory: (config: ConfigService<EnvironmentVariables, true>) => {
-				const nodeEnv = config.get('NODE_ENV', { infer: true })
-				const synchronize =
-					config.get('TYPEORM_SYNCHRONIZE', { infer: true }) ??
-					nodeEnv !== 'production'
-
-				return {
-					type: 'postgres' as const,
+			useFactory: (config: ConfigService<EnvironmentVariables, true>) => ({
+				...buildTypeOrmOptions({
 					host: config.get('POSTGRES_HOST', { infer: true }),
 					port: config.get('POSTGRES_PORT', { infer: true }),
 					username: config.get('POSTGRES_USER', { infer: true }),
 					password: config.get('POSTGRES_PASSWORD', { infer: true }),
 					database: config.get('POSTGRES_DB', { infer: true }),
-					autoLoadEntities: true,
-					synchronize,
-				}
-			},
+				}),
+				autoLoadEntities: true,
+			}),
 		}),
 		CqrsModule.forRoot(),
 		UsersModule,
