@@ -138,7 +138,7 @@
 			}
 		},
 		{
-			"name": "Deposit reversal",
+			"name": "Reverse deposit",
 			"request": {
 				"method": "POST",
 				"header": [
@@ -153,14 +153,14 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"operation\": \"deposit_reversal\",\n  \"value\": \"100.00\",\n  \"originalTransactionId\": \"{{depositTransactionId}}\"\n}"
+					"raw": "{\n  \"operation\": \"reverse_deposit\",\n  \"originalTransactionId\": \"{{depositTransactionId}}\"\n}"
 				},
 				"url": "{{baseUrl}}/transactions",
-				"description": "Reverte um deposit. `value` deve ser igual ao da transaction original."
+				"description": "Ação reverse_deposit: estorna um deposited pelo valor integral."
 			}
 		},
 		{
-			"name": "Transfer sent",
+			"name": "Transfer",
 			"event": [
 				{
 					"listen": "test",
@@ -191,14 +191,14 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"operation\": \"transfer_sent\",\n  \"value\": \"25.50\",\n  \"destinationAddressId\": \"{{destinationAddressId}}\"\n}"
+					"raw": "{\n  \"operation\": \"transfer\",\n  \"value\": \"25.50\",\n  \"destinationAddressId\": \"{{destinationAddressId}}\"\n}"
 				},
 				"url": "{{baseUrl}}/transactions",
 				"description": "Debita a wallet do usuário e cria automaticamente um transfer_received na wallet destino (`addressId`)."
 			}
 		},
 		{
-			"name": "Transfer reversal",
+			"name": "Reverse transfer",
 			"request": {
 				"method": "POST",
 				"header": [
@@ -213,10 +213,10 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"operation\": \"transfer_reversal\",\n  \"value\": \"25.50\",\n  \"originalTransactionId\": \"{{transferSentTransactionId}}\"\n}"
+					"raw": "{\n  \"operation\": \"reverse_transfer\",\n  \"originalTransactionId\": \"{{transferSentTransactionId}}\"\n}"
 				},
 				"url": "{{baseUrl}}/transactions",
-				"description": "Reverte um transfer_sent (credita o sender e debita o destino). `originalTransactionId` deve ser o id do transfer_sent."
+				"description": "Ação reverse_transfer: estorna um transfer_sent pelo valor integral. `originalTransactionId` é o id do transfer_sent."
 			}
 		}
 	]

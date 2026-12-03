@@ -16,11 +16,11 @@ export enum TransactionStatus {
 }
 
 export enum TransactionOperation {
-	Deposit = 'deposit',
-	DepositReversal = 'deposit_reversal',
+	Deposited = 'deposited',
+	DepositReversed = 'deposit_reversed',
 	TransferSent = 'transfer_sent',
 	TransferReceived = 'transfer_received',
-	TransferReversal = 'transfer_reversal',
+	TransferReversed = 'transfer_reversed',
 }
 
 @Entity('transactions')

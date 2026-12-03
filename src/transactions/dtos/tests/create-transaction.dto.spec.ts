@@ -15,9 +15,9 @@ describe('CreateTransactionDto', () => {
 		expect(await validate(dto)).toHaveLength(0)
 	})
 
-	it('requires destinationAddressId for transfer_sent', async () => {
+	it('requires destinationAddressId for transfer', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
-			operation: CreateTransactionOperation.TransferSent,
+			operation: CreateTransactionOperation.Transfer,
 			value: '10.00',
 		})
 		const errors = await validate(dto)
@@ -26,15 +26,23 @@ describe('CreateTransactionDto', () => {
 		)
 	})
 
-	it('requires originalTransactionId for deposit_reversal', async () => {
+	it('requires originalTransactionId for reverse_deposit and omits value', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
-			operation: CreateTransactionOperation.DepositReversal,
-			value: '10.00',
+			operation: CreateTransactionOperation.ReverseDeposit,
 		})
 		const errors = await validate(dto)
 		expect(
 			errors.some(error => error.property === 'originalTransactionId'),
 		).toBe(true)
+		expect(errors.some(error => error.property === 'value')).toBe(false)
+	})
+
+	it('accepts reverse_deposit without value', async () => {
+		const dto = plainToInstance(CreateTransactionDto, {
+			operation: CreateTransactionOperation.ReverseDeposit,
+			originalTransactionId: '019a0000-0000-7000-8000-000000000001',
+		})
+		expect(await validate(dto)).toHaveLength(0)
 	})
 
 	it('rejects zero value', async () => {

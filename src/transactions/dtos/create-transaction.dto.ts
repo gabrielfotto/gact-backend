@@ -8,12 +8,12 @@ import {
 	ValidateIf,
 } from 'class-validator'
 
-/** Operations the client may request. `transfer_received` is system-only. */
+/** Ações que o cliente pode solicitar. `transfer_received` é só do sistema. */
 export enum CreateTransactionOperation {
 	Deposit = 'deposit',
-	DepositReversal = 'deposit_reversal',
-	TransferSent = 'transfer_sent',
-	TransferReversal = 'transfer_reversal',
+	ReverseDeposit = 'reverse_deposit',
+	Transfer = 'transfer',
+	ReverseTransfer = 'reverse_transfer',
 }
 
 /** Positive amount with up to 2 decimal places (rejects 0 / 0.00). */
@@ -23,10 +23,15 @@ const POSITIVE_DECIMAL =
 export class CreateTransactionDto {
 	@IsEnum(CreateTransactionOperation, {
 		message:
-			'operation deve ser deposit, deposit_reversal, transfer_sent ou transfer_reversal',
+			'operation deve ser deposit, reverse_deposit, transfer ou reverse_transfer',
 	})
 	operation!: CreateTransactionOperation
 
+	@ValidateIf(
+		(dto: CreateTransactionDto) =>
+			dto.operation === CreateTransactionOperation.Deposit ||
+			dto.operation === CreateTransactionOperation.Transfer,
+	)
 	@Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
 	@IsString({ message: 'value deve ser uma string' })
 	@IsNotEmpty({ message: 'value é obrigatório' })
@@ -34,21 +39,21 @@ export class CreateTransactionDto {
 		message:
 			'value deve ser um valor positivo com no máximo 2 casas decimais',
 	})
-	value!: string
+	value?: string
 
 	@ValidateIf(
 		(dto: CreateTransactionDto) =>
-			dto.operation === CreateTransactionOperation.TransferSent,
+			dto.operation === CreateTransactionOperation.Transfer,
 	)
 	@Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
 	@IsString({ message: 'destinationAddressId deve ser uma string' })
-	@IsNotEmpty({ message: 'destinationAddressId é obrigatório para transfer_sent' })
+	@IsNotEmpty({ message: 'destinationAddressId é obrigatório para transfer' })
 	destinationAddressId?: string
 
 	@ValidateIf(
 		(dto: CreateTransactionDto) =>
-			dto.operation === CreateTransactionOperation.DepositReversal ||
-			dto.operation === CreateTransactionOperation.TransferReversal,
+			dto.operation === CreateTransactionOperation.ReverseDeposit ||
+			dto.operation === CreateTransactionOperation.ReverseTransfer,
 	)
 	@IsUUID('all', {
 		message: 'originalTransactionId deve ser um UUID válido',

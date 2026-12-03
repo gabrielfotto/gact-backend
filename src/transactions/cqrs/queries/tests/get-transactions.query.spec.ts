@@ -42,7 +42,7 @@ describe('GetTransactionsHandler', () => {
 		return Object.assign(new Transaction(), {
 			id,
 			status: TransactionStatus.Success,
-			operation: TransactionOperation.Deposit,
+			operation: TransactionOperation.Deposited,
 			value: '10.00',
 			walletBalanceBefore: '0.00',
 			walletBalanceAfter: '10.00',

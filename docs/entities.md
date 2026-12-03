@@ -90,8 +90,8 @@ Registro append-only do histórico de uma carteira. Operações nunca removem li
 | `walletBalanceAfter`    | `numeric`     | Saldo da wallet depois da operação (`wallet_balance_after`)            |
 | `walletId`              | `uuid`        | Carteira dona do registro (`wallet_id`)                                |
 | `sourceWalletId`        | `uuid?`       | Carteira de origem em `transfer_received` (opcional)                   |
-| `originalTransactionId` | `uuid?`       | Transaction revertida (`original_transaction_id`, em `*_reversal`)     |
-| `relatedTransactionId`  | `uuid?`       | Pareia pernas de uma transferência/reversão (`related_transaction_id`) |
+| `originalTransactionId` | `uuid?`       | Transaction estornada (`original_transaction_id`, em `*_reversed`)     |
+| `relatedTransactionId`  | `uuid?`       | Pareia transações de uma transferência/reversão (`related_transaction_id`) |
 | `createdAt`             | `timestamptz` | Criação                                                                |
 | `updatedAt`             | `timestamptz` | Última atualização                                                     |
 
@@ -102,15 +102,17 @@ Registro append-only do histórico de uma carteira. Operações nunca removem li
 | `pending` | Em processamento |
 | `success` | Concluída        |
 
-### Operações
+### Operações (ledger — evento no passado)
 
 | Valor               | Significado                                         |
 | ------------------- | --------------------------------------------------- |
-| `deposit`           | Depósito                                            |
-| `deposit_reversal`  | Reversão de depósito                                |
+| `deposited`         | Depósito efetuado                                   |
+| `deposit_reversed`  | Depósito estornado                                  |
 | `transfer_sent`     | Transferência enviada                               |
 | `transfer_received` | Transferência recebida (criada pelo sistema)        |
-| `transfer_reversal` | Reversão de transferência (sender credita; dest debita) |
+| `transfer_reversed` | Transferência estornada (sender credita; dest debita) |
+
+A API de criação usa ações no presente (`deposit`, `reverse_deposit`, `transfer`, `reverse_transfer`), mapeadas para esses eventos via `toLedgerOperation`.
 
 **Relacionamentos**
 

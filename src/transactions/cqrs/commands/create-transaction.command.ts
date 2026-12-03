@@ -13,11 +13,11 @@ import { WalletModel } from '../../../wallets/wallets.model.js'
 import {
 	CreateTransactionDto,
 	CreateTransactionOperation,
+	toLedgerOperation,
 	TransactionResponseDto,
 } from '../../dtos/index.js'
 import {
 	addAmount,
-	amountsEqual,
 	formatAmount,
 	parseAmount,
 	subtractAmount,
@@ -27,6 +27,10 @@ import {
 	TransactionOperation,
 	TransactionStatus,
 } from '../../transactions.entity.js'
+import {
+	TransactionDomainError,
+	TransactionModel,
+} from '../../transactions.model.js'
 
 export class CreateTransactionCommand {
 	constructor(
@@ -70,34 +74,32 @@ export class CreateTransactionHandler implements ICommandHandler<
 	): Promise<Transaction> {
 		switch (data.operation) {
 			case CreateTransactionOperation.Deposit:
-				return this.deposit(manager, userId, data.value)
-			case CreateTransactionOperation.DepositReversal:
-				return this.depositReversal(
+				return this.deposited(manager, userId, data.value!)
+			case CreateTransactionOperation.ReverseDeposit:
+				return this.depositReversed(
 					manager,
 					userId,
 					data.originalTransactionId!,
-					data.value,
 				)
-			case CreateTransactionOperation.TransferSent:
+			case CreateTransactionOperation.Transfer:
 				return this.transferSent(
 					manager,
 					userId,
-					data.value,
+					data.value!,
 					data.destinationAddressId!,
 				)
-			case CreateTransactionOperation.TransferReversal:
-				return this.transferReversal(
+			case CreateTransactionOperation.ReverseTransfer:
+				return this.transferReversed(
 					manager,
 					userId,
 					data.originalTransactionId!,
-					data.value,
 				)
 			default:
 				throw new BadRequestException('Operação não suportada')
 		}
 	}
 
-	private async deposit(
+	private async deposited(
 		manager: EntityManager,
 		userId: string,
 		value: string,
@@ -111,7 +113,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		return this.insertTransaction(manager, {
 			status: TransactionStatus.Success,
-			operation: TransactionOperation.Deposit,
+			operation: toLedgerOperation(CreateTransactionOperation.Deposit),
 			value: amount,
 			walletBalanceBefore,
 			walletBalanceAfter,
@@ -119,27 +121,22 @@ export class CreateTransactionHandler implements ICommandHandler<
 		})
 	}
 
-	private async depositReversal(
+	private async depositReversed(
 		manager: EntityManager,
 		userId: string,
 		originalTransactionId: string,
-		requestedValue: string,
 	): Promise<Transaction> {
 		const wallet = await this.lockWalletByUserId(manager, userId)
 		const originalTransaction = await this.requireOriginal(
 			manager,
 			originalTransactionId,
-			TransactionOperation.Deposit,
+			TransactionOperation.Deposited,
 			wallet.id,
 		)
 		await this.assertNotAlreadyReversed(manager, originalTransaction.id)
 
-		const value = formatAmount(parseAmount(originalTransaction.value))
-		if (!amountsEqual(requestedValue, value)) {
-			throw new BadRequestException(
-				'value deve ser igual ao valor da transação original',
-			)
-		}
+		const originalModel = TransactionModel.fromEntity(originalTransaction)
+		const value = originalModel.reversalValue
 
 		const walletModel = new WalletModel({
 			userId: wallet.userId,
@@ -155,7 +152,9 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		return this.insertTransaction(manager, {
 			status: TransactionStatus.Success,
-			operation: TransactionOperation.DepositReversal,
+			operation: toLedgerOperation(
+				CreateTransactionOperation.ReverseDeposit,
+			),
 			value,
 			walletBalanceBefore,
 			walletBalanceAfter,
@@ -188,10 +187,13 @@ export class CreateTransactionHandler implements ICommandHandler<
 			throw new NotFoundException('Carteira de destino não encontrada')
 		}
 
-		if (senderWalletLookup.id === destinationWalletLookup.id) {
-			throw new BadRequestException(
-				'Não é possível transferir para a mesma carteira',
+		try {
+			TransactionModel.assertDistinctWallets(
+				senderWalletLookup.id,
+				destinationWalletLookup.id,
 			)
+		} catch (error) {
+			throw mapTransactionDomainError(error)
 		}
 
 		const [senderWallet, destinationWallet] = await this.lockWalletsOrdered(
@@ -235,7 +237,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		const transferSentTransaction = await this.insertTransaction(manager, {
 			status: TransactionStatus.Success,
-			operation: TransactionOperation.TransferSent,
+			operation: toLedgerOperation(CreateTransactionOperation.Transfer),
 			value: amount,
 			walletBalanceBefore: senderWalletBalanceBefore,
 			walletBalanceAfter: senderWalletBalanceAfter,
@@ -257,11 +259,10 @@ export class CreateTransactionHandler implements ICommandHandler<
 		return transferSentTransaction
 	}
 
-	private async transferReversal(
+	private async transferReversed(
 		manager: EntityManager,
 		userId: string,
 		originalTransactionId: string,
-		requestedValue: string,
 	): Promise<Transaction> {
 		const senderWalletLookup = await manager.getRepository(Wallet).findOne({
 			where: { userId },
@@ -278,24 +279,14 @@ export class CreateTransactionHandler implements ICommandHandler<
 		)
 		await this.assertNotAlreadyReversed(manager, originalTransaction.id)
 
-		const value = formatAmount(parseAmount(originalTransaction.value))
-		if (!amountsEqual(requestedValue, value)) {
-			throw new BadRequestException(
-				'value deve ser igual ao valor da transação original',
-			)
-		}
-
-		if (!originalTransaction.relatedTransactionId) {
-			throw new ConflictException(
-				'A transferência original não possui a perna relacionada',
-			)
-		}
+		const originalModel = TransactionModel.fromEntity(originalTransaction)
+		const value = originalModel.reversalValue
 
 		const transferReceivedTransaction = await manager
 			.getRepository(Transaction)
 			.findOne({
 				where: {
-					relatedTransactionId: originalTransaction.relatedTransactionId,
+					relatedTransactionId: originalModel.relatedTransactionId!,
 					operation: TransactionOperation.TransferReceived,
 				},
 			})
@@ -351,7 +342,9 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		const senderReversalTransaction = await this.insertTransaction(manager, {
 			status: TransactionStatus.Success,
-			operation: TransactionOperation.TransferReversal,
+			operation: toLedgerOperation(
+				CreateTransactionOperation.ReverseTransfer,
+			),
 			value,
 			walletBalanceBefore: senderWalletBalanceBefore,
 			walletBalanceAfter: senderWalletBalanceAfter,
@@ -362,7 +355,9 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		await this.insertTransaction(manager, {
 			status: TransactionStatus.Success,
-			operation: TransactionOperation.TransferReversal,
+			operation: toLedgerOperation(
+				CreateTransactionOperation.ReverseTransfer,
+			),
 			value,
 			walletBalanceBefore: destinationWalletBalanceBefore,
 			walletBalanceAfter: destinationWalletBalanceAfter,
@@ -436,19 +431,21 @@ export class CreateTransactionHandler implements ICommandHandler<
 			.findOne({
 				where: { id },
 			})
-		if (!originalTransaction || originalTransaction.walletId !== walletId) {
+		if (!originalTransaction) {
 			throw new NotFoundException('Transação original não encontrada')
 		}
-		if (originalTransaction.operation !== expectedOperation) {
-			throw new BadRequestException(
-				`A transação original deve ser do tipo ${expectedOperation}`,
-			)
+
+		const originalModel = TransactionModel.fromEntity(originalTransaction)
+		if (!originalModel.belongsToWallet(walletId)) {
+			throw new NotFoundException('Transação original não encontrada')
 		}
-		if (originalTransaction.status !== TransactionStatus.Success) {
-			throw new BadRequestException(
-				'A transação original não está com status success',
-			)
+
+		try {
+			originalModel.assertReversible(expectedOperation)
+		} catch (error) {
+			throw mapTransactionDomainError(error)
 		}
+
 		return originalTransaction
 	}
 
@@ -503,4 +500,14 @@ function toResponse(transaction: Transaction): TransactionResponseDto {
 		relatedTransactionId: transaction.relatedTransactionId ?? null,
 		createdAt: transaction.createdAt,
 	}
+}
+
+function mapTransactionDomainError(error: unknown): never {
+	if (!(error instanceof TransactionDomainError)) {
+		throw error
+	}
+	if (error.code === 'missing_related') {
+		throw new ConflictException(error.message)
+	}
+	throw new BadRequestException(error.message)
 }

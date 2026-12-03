@@ -189,7 +189,7 @@ describe('CreateTransactionHandler', () => {
 		)
 
 		expect(result).toMatchObject({
-			operation: TransactionOperation.Deposit,
+			operation: TransactionOperation.Deposited,
 			status: TransactionStatus.Success,
 			value: '25.50',
 			walletBalanceBefore: '100.00',
@@ -205,7 +205,7 @@ describe('CreateTransactionHandler', () => {
 
 	it('creates transfer_sent and transfer_received and updates both wallets', async () => {
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.TransferSent,
+			operation: CreateTransactionOperation.Transfer,
 			value: '40.00',
 			destinationAddressId: '7k2m9xqh',
 		})
@@ -236,7 +236,7 @@ describe('CreateTransactionHandler', () => {
 
 	it('rejects transfer when balance is insufficient', async () => {
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.TransferSent,
+			operation: CreateTransactionOperation.Transfer,
 			value: '150.00',
 			destinationAddressId: '7K2M9XQH',
 		})
@@ -249,7 +249,7 @@ describe('CreateTransactionHandler', () => {
 
 	it('rejects self-transfer', async () => {
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.TransferSent,
+			operation: CreateTransactionOperation.Transfer,
 			value: '10.00',
 			destinationAddressId: 'sender01',
 		})
@@ -263,7 +263,7 @@ describe('CreateTransactionHandler', () => {
 		transactions.push({
 			id: 'deposit-1',
 			status: TransactionStatus.Success,
-			operation: TransactionOperation.Deposit,
+			operation: TransactionOperation.Deposited,
 			value: '30.00',
 			walletBalanceBefore: '70.00',
 			walletBalanceAfter: '100.00',
@@ -273,8 +273,7 @@ describe('CreateTransactionHandler', () => {
 		} as Transaction)
 
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.DepositReversal,
-			value: '30.00',
+			operation: CreateTransactionOperation.ReverseDeposit,
 			originalTransactionId: 'deposit-1',
 		})
 
@@ -283,7 +282,7 @@ describe('CreateTransactionHandler', () => {
 		)
 
 		expect(result).toMatchObject({
-			operation: TransactionOperation.DepositReversal,
+			operation: TransactionOperation.DepositReversed,
 			value: '30.00',
 			walletBalanceBefore: '100.00',
 			walletBalanceAfter: '70.00',
@@ -297,7 +296,7 @@ describe('CreateTransactionHandler', () => {
 			{
 				id: 'deposit-1',
 				status: TransactionStatus.Success,
-				operation: TransactionOperation.Deposit,
+				operation: TransactionOperation.Deposited,
 				value: '30.00',
 				walletBalanceBefore: '70.00',
 				walletBalanceAfter: '100.00',
@@ -306,7 +305,7 @@ describe('CreateTransactionHandler', () => {
 			{
 				id: 'rev-1',
 				status: TransactionStatus.Success,
-				operation: TransactionOperation.DepositReversal,
+				operation: TransactionOperation.DepositReversed,
 				value: '30.00',
 				walletBalanceBefore: '100.00',
 				walletBalanceAfter: '70.00',
@@ -317,36 +316,13 @@ describe('CreateTransactionHandler', () => {
 		walletsById.get('wallet-sender')!.balance = '70.00'
 
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.DepositReversal,
-			value: '30.00',
+			operation: CreateTransactionOperation.ReverseDeposit,
 			originalTransactionId: 'deposit-1',
 		})
 
 		await expect(
 			handler.execute(new CreateTransactionCommand('user-1', dto)),
 		).rejects.toBeInstanceOf(ConflictException)
-	})
-
-	it('rejects deposit reversal when value does not match original', async () => {
-		transactions.push({
-			id: 'deposit-1',
-			status: TransactionStatus.Success,
-			operation: TransactionOperation.Deposit,
-			value: '30.00',
-			walletBalanceBefore: '70.00',
-			walletBalanceAfter: '100.00',
-			walletId: 'wallet-sender',
-		} as Transaction)
-
-		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.DepositReversal,
-			value: '10.00',
-			originalTransactionId: 'deposit-1',
-		})
-
-		await expect(
-			handler.execute(new CreateTransactionCommand('user-1', dto)),
-		).rejects.toBeInstanceOf(BadRequestException)
 	})
 
 	it('reverses a transfer_sent on both wallets', async () => {
@@ -378,8 +354,7 @@ describe('CreateTransactionHandler', () => {
 		manager.query.mockResolvedValue([{ id: 'rev-pair' }])
 
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.TransferReversal,
-			value: '20.00',
+			operation: CreateTransactionOperation.ReverseTransfer,
 			originalTransactionId: 'sent-1',
 		})
 
@@ -388,7 +363,7 @@ describe('CreateTransactionHandler', () => {
 		)
 
 		expect(result).toMatchObject({
-			operation: TransactionOperation.TransferReversal,
+			operation: TransactionOperation.TransferReversed,
 			value: '20.00',
 			walletBalanceBefore: '80.00',
 			walletBalanceAfter: '100.00',
@@ -397,7 +372,7 @@ describe('CreateTransactionHandler', () => {
 		})
 		expect(transactions).toHaveLength(4)
 		expect(transactions[3]).toMatchObject({
-			operation: TransactionOperation.TransferReversal,
+			operation: TransactionOperation.TransferReversed,
 			walletId: 'wallet-dest',
 			originalTransactionId: 'recv-1',
 			walletBalanceBefore: '70.00',
