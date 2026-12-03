@@ -5,7 +5,7 @@ import {
 	JoinColumn,
 	OneToMany,
 	OneToOne,
-	PrimaryGeneratedColumn,
+	PrimaryColumn,
 	UpdateDateColumn,
 } from 'typeorm'
 import { Transaction } from '../transactions/transactions.entity.js'
@@ -13,7 +13,7 @@ import { User } from '../users/users.entity.js'
 
 @Entity('wallets')
 export class Wallet {
-	@PrimaryGeneratedColumn('uuid')
+	@PrimaryColumn({ type: 'uuid', default: () => 'uuidv7()' })
 	id: string
 
 	@Column({ type: 'numeric', precision: 18, scale: 2, default: 0 })
