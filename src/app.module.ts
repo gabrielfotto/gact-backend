@@ -1,17 +1,39 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
+import { CacheModule } from '@nestjs/cache-manager'
 import { ConfigModule, ConfigService } from '@nestjs/config'
+import { AuthenticationModule } from '@nestjs/authentication'
+import { CqrsModule } from '@nestjs/cqrs'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { AppController } from './app.controller.js'
 import { AppService } from './app.service.js'
 import { EnvironmentVariables, validateEnv } from './env.validation.js'
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js'
+import { UsersModule } from './users/users.module.js'
 
 @Module({
 	imports: [
 		ConfigModule.forRoot({
 			isGlobal: true,
 			validate: validateEnv,
+		}),
+		CacheModule.register({
+			isGlobal: true,
+		}),
+		AuthenticationModule.forRootAsync({
+			inject: [ConfigService],
+			useFactory: (config: ConfigService<EnvironmentVariables, true>) => ({
+				accessToken: {
+					key: config.get('ACCESS_TOKEN_KEY', { infer: true }),
+					ttl: config.get('ACCESS_TOKEN_TTL', { infer: true }),
+				},
+				refreshToken: {
+					ttl: config.get('REFRESH_TOKEN_TTL', { infer: true }),
+					absoluteTtl: config.get('REFRESH_TOKEN_ABSOLUTE_TTL', {
+						infer: true,
+					}),
+				},
+			}),
 		}),
 		TypeOrmModule.forRootAsync({
 			inject: [ConfigService],
@@ -33,6 +55,8 @@ import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js'
 				}
 			},
 		}),
+		CqrsModule.forRoot(),
+		UsersModule,
 	],
 	controllers: [AppController],
 	providers: [

@@ -1,0 +1,193 @@
+{
+	"info": {
+		"name": "Users",
+		"description": "Cadastro, autenticação JWT (access + refresh), consulta e recuperação de senha de usuários.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000"
+		},
+		{
+			"key": "userId",
+			"value": ""
+		},
+		{
+			"key": "accessToken",
+			"value": ""
+		},
+		{
+			"key": "refreshToken",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "Create user",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Ada Lovelace\",\n  \"email\": \"ada@example.com\",\n  \"password\": \"SecurePass1!\"\n}"
+				},
+				"url": "{{baseUrl}}/users"
+			}
+		},
+		{
+			"name": "Sign in",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"if (pm.response.code === 200) {",
+							"  const body = pm.response.json();",
+							"  if (body.accessToken) {",
+							"    pm.collectionVariables.set('accessToken', body.accessToken);",
+							"  }",
+							"  if (body.refreshToken) {",
+							"    pm.collectionVariables.set('refreshToken', body.refreshToken);",
+							"  }",
+							"}"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"ada@example.com\",\n  \"password\": \"SecurePass1!\"\n}"
+				},
+				"url": "{{baseUrl}}/users/sign-in"
+			}
+		},
+		{
+			"name": "Refresh token",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"if (pm.response.code === 200) {",
+							"  const body = pm.response.json();",
+							"  if (body.accessToken) {",
+							"    pm.collectionVariables.set('accessToken', body.accessToken);",
+							"  }",
+							"  if (body.refreshToken) {",
+							"    pm.collectionVariables.set('refreshToken', body.refreshToken);",
+							"  }",
+							"}"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+				},
+				"url": "{{baseUrl}}/users/token/refresh"
+			}
+		},
+		{
+			"name": "Revoke token",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+				},
+				"url": "{{baseUrl}}/users/token/revoke"
+			}
+		},
+		{
+			"name": "Get me",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					}
+				],
+				"url": "{{baseUrl}}/users/me"
+			}
+		},
+		{
+			"name": "Get user by id",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					}
+				],
+				"url": "{{baseUrl}}/users/{{userId}}"
+			}
+		},
+		{
+			"name": "Request password recovery",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"ada@example.com\"\n}"
+				},
+				"url": "{{baseUrl}}/users/password-recovery"
+			}
+		},
+		{
+			"name": "Reset password",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"ada@example.com\",\n  \"pin\": \"123456\",\n  \"password\": \"NewSecurePass1!\"\n}"
+				},
+				"url": "{{baseUrl}}/users/password-reset"
+			}
+		}
+	]
+}
