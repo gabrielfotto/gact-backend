@@ -3,6 +3,10 @@ import { Test } from '@nestjs/testing'
 import { PasswordHasher } from '@nestjs/authentication'
 import { DataSource } from 'typeorm'
 import { configureApp } from '../src/app.setup.js'
+import {
+	Argon2PasswordHasher,
+	ARGON2ID_TEST_OPTIONS,
+} from '../src/users/argon2-password-hasher.js'
 
 export async function createTestApp(): Promise<INestApplication> {
 	const { AppModule } = await import('../src/app.module.js')
@@ -10,7 +14,7 @@ export async function createTestApp(): Promise<INestApplication> {
 		imports: [AppModule],
 	})
 		.overrideProvider(PasswordHasher)
-		.useValue(new PasswordHasher({ logN: 10 }))
+		.useValue(new Argon2PasswordHasher(ARGON2ID_TEST_OPTIONS))
 		.compile()
 
 	const app = moduleRef.createNestApplication()
