@@ -80,11 +80,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 			case CreateTransactionOperation.Deposit:
 				return this.deposit(manager, userId, data.value!)
 			case CreateTransactionOperation.ReverseDeposit:
-				return this.reverseDeposit(
-					manager,
-					userId,
-					data.originalTransactionId!,
-				)
+				return this.reverseDeposit(manager, userId, data.originalTransactionId!)
 			case CreateTransactionOperation.Transfer:
 				return this.transfer(
 					manager,
@@ -139,8 +135,8 @@ export class CreateTransactionHandler implements ICommandHandler<
 		)
 		await this.assertNotAlreadyReversed(manager, originalTransaction.id)
 
-		const originalModel = TransactionModel.fromEntity(originalTransaction)
-		const value = originalModel.reversalValue
+		const transactionModel = TransactionModel.fromEntity(originalTransaction)
+		const value = transactionModel.reversalValue
 
 		const walletModel = new WalletModel({
 			userId: wallet.userId,
@@ -278,13 +274,13 @@ export class CreateTransactionHandler implements ICommandHandler<
 		)
 		await this.assertNotAlreadyReversed(manager, originalTransaction.id)
 
-		const originalModel = TransactionModel.fromEntity(originalTransaction)
-		const value = originalModel.reversalValue
+		const transactionModel = TransactionModel.fromEntity(originalTransaction)
+		const value = transactionModel.reversalValue
 
 		const transferReceivedTransaction =
 			await this.transactions.findTransferReceived(
 				manager,
-				originalModel.relatedTransactionId!,
+				transactionModel.relatedTransactionId!,
 			)
 		if (!transferReceivedTransaction) {
 			throw new NotFoundException(
@@ -313,10 +309,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 		const senderWalletBalanceBefore = formatAmount(
 			parseAmount(senderWallet.balance),
 		)
-		const senderWalletBalanceAfter = addAmount(
-			senderWalletBalanceBefore,
-			value,
-		)
+		const senderWalletBalanceAfter = addAmount(senderWalletBalanceBefore, value)
 		const destinationWalletBalanceBefore = formatAmount(
 			parseAmount(destinationWallet.balance),
 		)
@@ -338,9 +331,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		const senderReversalTransaction = await this.transactions.insert(manager, {
 			status: TransactionStatus.Success,
-			operation: toLedgerOperation(
-				CreateTransactionOperation.ReverseTransfer,
-			),
+			operation: toLedgerOperation(CreateTransactionOperation.ReverseTransfer),
 			value,
 			walletBalanceBefore: senderWalletBalanceBefore,
 			walletBalanceAfter: senderWalletBalanceAfter,
@@ -351,9 +342,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		await this.transactions.insert(manager, {
 			status: TransactionStatus.Success,
-			operation: toLedgerOperation(
-				CreateTransactionOperation.ReverseTransfer,
-			),
+			operation: toLedgerOperation(CreateTransactionOperation.ReverseTransfer),
 			value,
 			walletBalanceBefore: destinationWalletBalanceBefore,
 			walletBalanceAfter: destinationWalletBalanceAfter,
@@ -423,13 +412,13 @@ export class CreateTransactionHandler implements ICommandHandler<
 			throw new NotFoundException('Transação original não encontrada')
 		}
 
-		const originalModel = TransactionModel.fromEntity(originalTransaction)
-		if (!originalModel.belongsToWallet(walletId)) {
+		const transactionModel = TransactionModel.fromEntity(originalTransaction)
+		if (!transactionModel.belongsToWallet(walletId)) {
 			throw new NotFoundException('Transação original não encontrada')
 		}
 
 		try {
-			originalModel.assertReversible(expectedOperation)
+			transactionModel.assertReversible(expectedOperation)
 		} catch (error) {
 			throw mapTransactionDomainError(error)
 		}
