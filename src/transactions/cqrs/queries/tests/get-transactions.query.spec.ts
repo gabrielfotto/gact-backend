@@ -58,6 +58,8 @@ describe('GetTransactionsHandler', () => {
 		expect(transactions.listByWalletId).toHaveBeenCalledWith('wallet-1', {
 			cursor: undefined,
 			limit: 20,
+			from: undefined,
+			to: undefined,
 		})
 		expect(result.items).toHaveLength(2)
 		expect(result.nextCursor).toBeNull()
@@ -87,10 +89,30 @@ describe('GetTransactionsHandler', () => {
 		expect(transactions.listByWalletId).toHaveBeenCalledWith('wallet-1', {
 			cursor: 'tx-4',
 			limit: 2,
+			from: undefined,
+			to: undefined,
 		})
 		expect(result.items).toHaveLength(2)
 		expect(result.items.map(item => item.id)).toEqual(['tx-3', 'tx-2'])
 		expect(result.nextCursor).toBe('tx-2')
+	})
+
+	it('converte from/to YYYY-MM-DD para bounds UTC do dia', async () => {
+		transactions.listByWalletId.mockResolvedValue([])
+
+		const params = Object.assign(new GetTransactionsQueryDto(), {
+			limit: 20,
+			from: '2026-01-01',
+			to: '2026-01-31',
+		})
+		await handler.execute(new GetTransactionsQuery('user-1', params))
+
+		expect(transactions.listByWalletId).toHaveBeenCalledWith('wallet-1', {
+			cursor: undefined,
+			limit: 20,
+			from: new Date('2026-01-01T00:00:00.000Z'),
+			to: new Date('2026-01-31T23:59:59.999Z'),
+		})
 	})
 
 	it('retorna nextCursor null quando não há mais itens', async () => {
@@ -124,6 +146,8 @@ describe('GetTransactionsHandler', () => {
 		expect(transactions.listByWalletId).toHaveBeenCalledWith('wallet-1', {
 			cursor: undefined,
 			limit: 5,
+			from: undefined,
+			to: undefined,
 		})
 	})
 })

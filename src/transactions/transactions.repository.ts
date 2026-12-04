@@ -1,7 +1,22 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { LessThan, type EntityManager, type Repository } from 'typeorm'
+import {
+	Between,
+	LessThan,
+	LessThanOrEqual,
+	MoreThanOrEqual,
+	type EntityManager,
+	type FindOptionsWhere,
+	type Repository,
+} from 'typeorm'
 import { Transaction, TransactionOperation } from './transactions.entity.js'
+
+export type ListTransactionsOptions = {
+	cursor?: string
+	limit: number
+	from?: Date
+	to?: Date
+}
 
 @Injectable()
 export class TransactionRepository {
@@ -52,13 +67,23 @@ export class TransactionRepository {
 
 	listByWalletId(
 		walletId: string,
-		options: { cursor?: string; limit: number },
+		options: ListTransactionsOptions,
 	): Promise<Transaction[]> {
+		const where: FindOptionsWhere<Transaction> = {
+			walletId,
+			...(options.cursor ? { id: LessThan(options.cursor) } : {}),
+		}
+
+		if (options.from && options.to) {
+			where.createdAt = Between(options.from, options.to)
+		} else if (options.from) {
+			where.createdAt = MoreThanOrEqual(options.from)
+		} else if (options.to) {
+			where.createdAt = LessThanOrEqual(options.to)
+		}
+
 		return this.transactions.find({
-			where: {
-				walletId,
-				...(options.cursor ? { id: LessThan(options.cursor) } : {}),
-			},
+			where,
 			order: { id: 'DESC' },
 			take: options.limit + 1,
 		})

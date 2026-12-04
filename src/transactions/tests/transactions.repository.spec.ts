@@ -1,4 +1,9 @@
-import { LessThan } from 'typeorm'
+import {
+	Between,
+	LessThan,
+	LessThanOrEqual,
+	MoreThanOrEqual,
+} from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Transaction, TransactionOperation } from '../transactions.entity.js'
 import { TransactionRepository } from '../transactions.repository.js'
@@ -106,6 +111,49 @@ describe('TransactionRepository', () => {
 			where: { walletId: 'wallet-1' },
 			order: { id: 'DESC' },
 			take: 6,
+		})
+	})
+
+	it('listByWalletId filtra createdAt com Between quando from e to', async () => {
+		transactions.find.mockResolvedValue([])
+		const from = new Date('2026-01-01T00:00:00.000Z')
+		const to = new Date('2026-01-31T23:59:59.999Z')
+
+		await repository.listByWalletId('wallet-1', { limit: 20, from, to })
+
+		expect(transactions.find).toHaveBeenCalledWith({
+			where: {
+				walletId: 'wallet-1',
+				createdAt: Between(from, to),
+			},
+			order: { id: 'DESC' },
+			take: 21,
+		})
+	})
+
+	it('listByWalletId filtra createdAt com bound único', async () => {
+		transactions.find.mockResolvedValue([])
+		const from = new Date('2026-01-01T00:00:00.000Z')
+		const to = new Date('2026-01-31T23:59:59.999Z')
+
+		await repository.listByWalletId('wallet-1', { limit: 10, from })
+		expect(transactions.find).toHaveBeenCalledWith({
+			where: {
+				walletId: 'wallet-1',
+				createdAt: MoreThanOrEqual(from),
+			},
+			order: { id: 'DESC' },
+			take: 11,
+		})
+
+		await repository.listByWalletId('wallet-1', { limit: 10, to })
+		expect(transactions.find).toHaveBeenCalledWith({
+			where: {
+				walletId: 'wallet-1',
+				createdAt: LessThanOrEqual(to),
+			},
+			order: { id: 'DESC' },
+			take: 11,
 		})
 	})
 })

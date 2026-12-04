@@ -33,11 +33,15 @@ export class GetTransactionsHandler implements IQueryHandler<
 	): Promise<PaginatedTransactionsResponseDto> {
 		const { userId, params } = query
 		const limit = params.limit ?? 20
+		const from = params.from ? startOfUtcDay(params.from) : undefined
+		const to = params.to ? endOfUtcDay(params.to) : undefined
 
 		this.logger.log('Listing transactions', {
 			userId,
 			limit,
 			cursor: params.cursor,
+			from: params.from,
+			to: params.to,
 		})
 
 		const wallet = await this.wallets.findIdByUserId(userId)
@@ -48,6 +52,8 @@ export class GetTransactionsHandler implements IQueryHandler<
 		const rows = await this.transactions.listByWalletId(wallet.id, {
 			cursor: params.cursor,
 			limit,
+			from,
+			to,
 		})
 
 		const hasNextPage = rows.length > limit
@@ -66,6 +72,14 @@ export class GetTransactionsHandler implements IQueryHandler<
 			nextCursor,
 		}
 	}
+}
+
+function startOfUtcDay(date: string): Date {
+	return new Date(`${date}T00:00:00.000Z`)
+}
+
+function endOfUtcDay(date: string): Date {
+	return new Date(`${date}T23:59:59.999Z`)
 }
 
 function toResponse(transaction: Transaction): TransactionResponseDto {
