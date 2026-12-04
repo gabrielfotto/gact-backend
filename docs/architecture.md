@@ -54,3 +54,7 @@ Evita IEEE 754 (`Number`): em saldos grandes ou somas repetidas, float pode engo
 - **Argon2id** para hash das senhas.
 - **Rate limit**: 100 req/min por tracker (`user:{id}` ou `ip:{ip}`); rotas públicas de auth com teto de 10/min.
 - **CORS** por `NODE_ENV`: development/test → localhost/127.0.0.1; production → `https://gact.ottodev.me`.
+
+## Qualidade e diferenciais
+
+Já no projeto: Postgres via Docker Compose, testes unitários (`npm test`), e2e/integração HTTP+Postgres (`npm run test:e2e`), documentação (README + este arquivo + [entities.md](entities.md)), NestJS Observe (`src/observe.ts`, ligado só em `NODE_ENV=production`; `npx @nestjs/observe link` grava as chaves no `.env`). Detalhes de comandos no [README](../README.md).
