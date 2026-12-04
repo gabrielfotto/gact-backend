@@ -1,6 +1,8 @@
 # Entidades do domínio
 
-Visão geral das entidades de negócio e de como elas se relacionam.
+Visão geral das entidades de negócio e de como elas se relacionam. Decisões de arquitetura (auth, locks, dinheiro, segurança): [architecture.md](architecture.md).
+
+Valores monetários (`balance`, `value`, saldos before/after) são `numeric(18, 2)` no Postgres e `string` na aplicação; a aritmética usa centavos em `BigInt` (`src/transactions/money.ts`).
 
 ```mermaid
 erDiagram
