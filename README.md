@@ -36,10 +36,10 @@ npm run start:dev
 
 A API sobe em `http://localhost:3000` (ou `PORT` do `.env`). O Compose usa as variáveis `POSTGRES_*` do `.env` (porta padrão `5432`).
 
-Para e2e, o banco de teste é `app_test` (ver `.env.test`). Crie o database se ainda não existir, por exemplo:
+Para e2e, o banco de teste é `gact_test` (ver `.env.test`). Crie o database se ainda não existir, por exemplo:
 
 ```bash
-docker compose exec postgres psql -U postgres -c 'CREATE DATABASE app_test;'
+docker compose exec postgres psql -U postgres -c 'CREATE DATABASE gact_test;'
 ```
 
 ## Scripts
