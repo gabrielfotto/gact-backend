@@ -1,6 +1,6 @@
-# Carteira digital — API
+# GACT — API
 
-Backend NestJS de carteira digital: cadastro/autenticação de usuários, carteira por usuário e transações (depósito, transferência e estornos).
+Backend NestJS da conta digital GACT: cadastro/autenticação de usuários, carteira por usuário e transações (depósito, transferência e estornos).
 
 ## Stack
 
@@ -68,6 +68,7 @@ Rotas públicas não exigem Bearer. As demais usam `Authorization: Bearer <acces
 | `POST` | `/users/password-reset` | pública | Redefine senha com PIN |
 | `GET` | `/users/me` | Bearer | Usuário autenticado |
 | `GET` | `/users/:id` | Bearer | Busca usuário |
+| `GET` | `/wallets/me` | Bearer | Carteira (saldo + `addressId`) |
 | `GET` | `/transactions` | Bearer | Lista paginada |
 | `POST` | `/transactions` | Bearer | Cria operação (`deposit`, `transfer`, `reverse_deposit`, `reverse_transfer`) |
 

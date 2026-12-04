@@ -9,6 +9,12 @@ export function configureApp(app: INestApplication): void {
 
 	app.enableCors({
 		origin: corsOriginDelegate(nodeEnv),
+		allowedHeaders: [
+			'Content-Type',
+			'Authorization',
+			'traceparent',
+			'tracestate',
+		],
 	})
 
 	app.useGlobalPipes(
