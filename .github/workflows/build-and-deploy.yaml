@@ -1,0 +1,59 @@
+# Build da imagem Docker e push para o Docker Hub.
+#
+# Secrets (Settings → Secrets and variables → Actions → Secrets):
+#   DOCKERHUB_PASSWORD — senha ou Access Token do Docker Hub (usuário `ottodev`)
+#
+# Imagem publicada:
+#   ottodev/gact-backend:<tag>
+
+name: Build and Deploy GACT API — Docker Hub
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'tsconfig.build.json'
+      - 'nest-cli.json'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'infra/docker/**'
+      - '.github/workflows/build-and-deploy.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOCKERHUB_NAMESPACE: ottodev
+  IMAGE_NAME: gact-backend
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Imagem Docker Hub
+        id: image
+        run: |
+          echo "ref=${{ env.DOCKERHUB_NAMESPACE }}/${{ env.IMAGE_NAME }}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v4
+        with:
+          username: ottodev
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.image.outputs.ref }}:latest
+            ${{ steps.image.outputs.ref }}:${{ github.sha }}

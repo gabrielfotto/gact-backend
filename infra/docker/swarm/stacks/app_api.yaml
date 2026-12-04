@@ -1,0 +1,149 @@
+# Stack Docker Swarm / Portainer — GACT API (Nest)
+#
+# Nome da stack no Portainer: app_gact_api
+#
+# Imagem (Docker Hub / registry):
+#   ottodev/gact-backend
+#
+# Uso:
+#   - Público: https://gact-api.ottodev.me → Traefik (`gateway`) → app-gact-api:3000
+#   - Base: PgBouncer `tool-pgbouncer:5432` na rede `data`
+#   - CORS de produção libera apenas https://gact.ottodev.me
+#
+# Pré-requisitos:
+#   - Redes overlay: gateway, data
+#   - Secrets externos (uma linha, sem newline extra):
+#       secret                         env
+#       tool_postgres_password         POSTGRES_PASSWORD
+#       gact_access_token_key          ACCESS_TOKEN_KEY
+#       gact_aws_ses_access_key_id     AWS_SES_ACCESS_KEY_ID
+#       gact_aws_ses_secret_access_key AWS_SES_SECRET_ACCESS_KEY
+#       gact_observe_app_key           OBSERVE_APP_KEY
+#       gact_observe_app_secret        OBSERVE_APP_SECRET
+#
+# Healthcheck: HTTP na porta 3000 (qualquer resposta = processo no ar).
+# A imagem Alpine base não traz curl — o probe usa Node.
+#
+version: '3.8'
+
+x-boot-command: &boot-command |
+  export POSTGRES_PASSWORD="$$(tr -d '\n' </run/secrets/tool_postgres_password)"
+  export ACCESS_TOKEN_KEY="$$(tr -d '\n' </run/secrets/gact_access_token_key)"
+  export AWS_SES_ACCESS_KEY_ID="$$(tr -d '\n' </run/secrets/gact_aws_ses_access_key_id)"
+  export AWS_SES_SECRET_ACCESS_KEY="$$(tr -d '\n' </run/secrets/gact_aws_ses_secret_access_key)"
+  export OBSERVE_APP_KEY="$$(tr -d '\n' </run/secrets/gact_observe_app_key)"
+  export OBSERVE_APP_SECRET="$$(tr -d '\n' </run/secrets/gact_observe_app_secret)"
+  exec node main.js
+
+services:
+  app-gact-api:
+    image: ottodev/gact-backend:latest
+    environment:
+      NODE_ENV: production
+      TZ: America/Sao_Paulo
+      PORT: '3000'
+
+      POSTGRES_HOST: tool-pgbouncer
+      POSTGRES_PORT: '5432'
+      POSTGRES_USER: gact
+      POSTGRES_DB: gact
+
+      ACCESS_TOKEN_TTL: 15m
+      REFRESH_TOKEN_TTL: 30d
+      REFRESH_TOKEN_ABSOLUTE_TTL: 90d
+
+      AWS_REGION: us-east-1
+      SES_FROM_EMAIL: noreply@ottodev.me
+
+      PASSWORD_RESET_PIN_TTL_MS: '600000'
+      PASSWORD_RESET_PIN_LENGTH: '6'
+      PASSWORD_RESET_MAX_ATTEMPTS: '5'
+
+      EMAIL_2FA_PIN_TTL_MS: '600000'
+      EMAIL_2FA_PIN_LENGTH: '6'
+      EMAIL_2FA_MAX_ATTEMPTS: '5'
+    entrypoint: ['/bin/sh', '-ec']
+    command:
+      - *boot-command
+    secrets:
+      - tool_postgres_password
+      - gact_access_token_key
+      - gact_aws_ses_access_key_id
+      - gact_aws_ses_secret_access_key
+      - gact_observe_app_key
+      - gact_observe_app_secret
+    networks:
+      - gateway
+      - data
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://127.0.0.1:3000/',(r)=>{r.resume();process.exit(0)}).on('error',()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'
+    deploy:
+      replicas: 1
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=gateway
+        - traefik.swarm.network=gateway
+        - 'traefik.http.routers.app-gact-api.rule=Host(`gact-api.ottodev.me`)'
+        - traefik.http.routers.app-gact-api.entrypoints=websecure
+        - traefik.http.routers.app-gact-api.tls=true
+        - traefik.http.routers.app-gact-api.tls.certresolver=letsencrypt
+        - traefik.http.routers.app-gact-api.service=app-gact-api
+        - traefik.http.services.app-gact-api.loadbalancer.server.port=3000
+        - traefik.http.services.app-gact-api.loadbalancer.passHostHeader=true
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        delay: 10s
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      resources:
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+        limits:
+          cpus: '1'
+          memory: 512M
+
+secrets:
+  tool_postgres_password:
+    external: true
+  gact_access_token_key:
+    external: true
+  gact_aws_ses_access_key_id:
+    external: true
+  gact_aws_ses_secret_access_key:
+    external: true
+  gact_observe_app_key:
+    external: true
+  gact_observe_app_secret:
+    external: true
+
+networks:
+  gateway:
+    external: true
+    name: gateway
+  data:
+    external: true
+    name: data
