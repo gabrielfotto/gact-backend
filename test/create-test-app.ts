@@ -4,6 +4,7 @@ import { PasswordHasher } from '@nestjs/authentication'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import { DataSource } from 'typeorm'
 import { configureApp } from '../src/app.setup.js'
+import { ObserveInstrument } from '../src/observe.js'
 import {
 	Argon2PasswordHasher,
 	ARGON2ID_TEST_OPTIONS,
@@ -20,7 +21,9 @@ export async function createTestApp(): Promise<INestApplication> {
 		.useValue({ canActivate: () => true })
 		.compile()
 
-	const app = moduleRef.createNestApplication()
+	const app = moduleRef.createNestApplication({
+		instrument: ObserveInstrument,
+	})
 	configureApp(app)
 	await app.init()
 	return app

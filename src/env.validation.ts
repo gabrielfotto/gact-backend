@@ -81,6 +81,15 @@ export class EnvironmentVariables {
 	@IsInt()
 	@Min(1)
 	PASSWORD_RESET_MAX_ATTEMPTS = 5
+
+	/** Preenchidas por `npx @nestjs/observe link`. Só usadas com NODE_ENV=production. */
+	@IsOptional()
+	@IsString()
+	OBSERVE_APP_KEY = ''
+
+	@IsOptional()
+	@IsString()
+	OBSERVE_APP_SECRET = ''
 }
 
 export function validateEnv(config: Record<string, unknown>) {

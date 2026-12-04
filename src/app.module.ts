@@ -10,6 +10,7 @@ import { AppService } from './app.service.js'
 import { EnvironmentVariables, validateEnv } from './env.validation.js'
 import { buildTypeOrmOptions } from './shared/database/index.js'
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js'
+import { ObserveModule } from './observe.js'
 import { RateLimitModule } from './shared/rate-limit/rate-limit.module.js'
 import { UsersModule } from './users/users.module.js'
 import { WalletsModule } from './wallets/wallets.module.js'
@@ -20,6 +21,15 @@ import { TransactionsModule } from './transactions/transactions.module.js'
 		ConfigModule.forRoot({
 			isGlobal: true,
 			validate: validateEnv,
+		}),
+		ObserveModule.forRootAsync({
+			inject: [ConfigService],
+			useFactory: (config: ConfigService<EnvironmentVariables, true>) => ({
+				enabled: config.get('NODE_ENV', { infer: true }) === 'production',
+				appKey: config.get('OBSERVE_APP_KEY', { infer: true }) ?? '',
+				appSecret: config.get('OBSERVE_APP_SECRET', { infer: true }) ?? '',
+				serviceId: 'gact-wallet-api',
+			}),
 		}),
 		CacheModule.register({
 			isGlobal: true,
