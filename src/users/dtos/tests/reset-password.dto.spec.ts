@@ -22,16 +22,16 @@ describe('ResetPasswordDto', () => {
 
 	it('rejeita pin curto', async () => {
 		const { errors } = await validateDto({ ...valid, pin: '123' })
-		expect(errors.some((error) => error.property === 'pin')).toBe(true)
+		expect(errors.some(error => error.property === 'pin')).toBe(true)
 	})
 
 	it('rejeita pin não numérico', async () => {
 		const { errors } = await validateDto({ ...valid, pin: '12ab56' })
-		expect(errors.some((error) => error.property === 'pin')).toBe(true)
+		expect(errors.some(error => error.property === 'pin')).toBe(true)
 	})
 
 	it('rejeita senha fraca', async () => {
 		const { errors } = await validateDto({ ...valid, password: 'short' })
-		expect(errors.some((error) => error.property === 'password')).toBe(true)
+		expect(errors.some(error => error.property === 'password')).toBe(true)
 	})
 })

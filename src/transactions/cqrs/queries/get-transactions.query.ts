@@ -17,10 +17,10 @@ export class GetTransactionsQuery {
 }
 
 @QueryHandler(GetTransactionsQuery)
-export class GetTransactionsHandler
-	implements
-		IQueryHandler<GetTransactionsQuery, PaginatedTransactionsResponseDto>
-{
+export class GetTransactionsHandler implements IQueryHandler<
+	GetTransactionsQuery,
+	PaginatedTransactionsResponseDto
+> {
 	private readonly logger = new Logger(GetTransactionsHandler.name)
 
 	constructor(

@@ -6,10 +6,7 @@ import {
 } from './transactions.entity.js'
 
 export type TransactionDomainErrorCode =
-	| 'wrong_operation'
-	| 'not_success'
-	| 'missing_related'
-	| 'same_wallet'
+	'wrong_operation' | 'not_success' | 'missing_related' | 'same_wallet'
 
 export class TransactionDomainError extends Error {
 	constructor(

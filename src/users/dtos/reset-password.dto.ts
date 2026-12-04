@@ -1,11 +1,5 @@
 import { Transform } from 'class-transformer'
-import {
-	IsEmail,
-	IsString,
-	Length,
-	Matches,
-	MinLength,
-} from 'class-validator'
+import { IsEmail, IsString, Length, Matches, MinLength } from 'class-validator'
 import { PASSWORD_MESSAGE, PASSWORD_PATTERN } from './password.constraints.js'
 
 export class ResetPasswordDto {

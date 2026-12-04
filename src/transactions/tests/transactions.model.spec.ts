@@ -9,9 +9,7 @@ import {
 	TransactionModel,
 } from '../transactions.model.js'
 
-function buildTransaction(
-	overrides: Partial<Transaction> = {},
-): Transaction {
+function buildTransaction(overrides: Partial<Transaction> = {}): Transaction {
 	return {
 		id: 'tx-1',
 		status: TransactionStatus.Success,

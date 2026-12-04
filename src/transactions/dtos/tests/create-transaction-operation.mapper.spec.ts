@@ -8,14 +8,14 @@ describe('toLedgerOperation', () => {
 		expect(toLedgerOperation(CreateTransactionOperation.Deposit)).toBe(
 			TransactionOperation.Deposited,
 		)
-		expect(
-			toLedgerOperation(CreateTransactionOperation.ReverseDeposit),
-		).toBe(TransactionOperation.DepositReversed)
+		expect(toLedgerOperation(CreateTransactionOperation.ReverseDeposit)).toBe(
+			TransactionOperation.DepositReversed,
+		)
 		expect(toLedgerOperation(CreateTransactionOperation.Transfer)).toBe(
 			TransactionOperation.TransferSent,
 		)
-		expect(
-			toLedgerOperation(CreateTransactionOperation.ReverseTransfer),
-		).toBe(TransactionOperation.TransferReversed)
+		expect(toLedgerOperation(CreateTransactionOperation.ReverseTransfer)).toBe(
+			TransactionOperation.TransferReversed,
+		)
 	})
 })

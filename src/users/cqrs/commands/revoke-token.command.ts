@@ -8,9 +8,10 @@ export class RevokeTokenCommand {
 }
 
 @CommandHandler(RevokeTokenCommand)
-export class RevokeTokenHandler
-	implements ICommandHandler<RevokeTokenCommand, void>
-{
+export class RevokeTokenHandler implements ICommandHandler<
+	RevokeTokenCommand,
+	void
+> {
 	private readonly logger = new Logger(RevokeTokenHandler.name)
 
 	constructor(private readonly tokens: TokenService) {}

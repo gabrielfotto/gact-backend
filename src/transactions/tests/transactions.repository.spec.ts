@@ -1,9 +1,6 @@
 import { LessThan } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-	Transaction,
-	TransactionOperation,
-} from '../transactions.entity.js'
+import { Transaction, TransactionOperation } from '../transactions.entity.js'
 import { TransactionRepository } from '../transactions.repository.js'
 
 describe('TransactionRepository', () => {
@@ -66,9 +63,7 @@ describe('TransactionRepository', () => {
 	it('nextUuid lê uuidv7 do postgres', async () => {
 		manager.query.mockResolvedValue([{ id: 'uuid-1' }])
 
-		await expect(repository.nextUuid(manager as never)).resolves.toBe(
-			'uuid-1',
-		)
+		await expect(repository.nextUuid(manager as never)).resolves.toBe('uuid-1')
 		expect(manager.query).toHaveBeenCalledWith('SELECT uuidv7() AS id')
 	})
 

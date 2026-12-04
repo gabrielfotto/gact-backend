@@ -8,11 +8,7 @@ import {
 	Post,
 } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
-import {
-	CurrentUser,
-	Public,
-	type TokenPair,
-} from '@nestjs/authentication'
+import { CurrentUser, Public, type TokenPair } from '@nestjs/authentication'
 import {
 	CreateUserCommand,
 	RefreshTokenCommand,

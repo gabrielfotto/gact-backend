@@ -42,9 +42,7 @@ export class CreateTransactionsTable1764800003000 implements MigrationInterface 
 			ALTER TABLE "transactions" DROP CONSTRAINT "FK_0b171330be0cb621f8d73b87a9e"
 		`)
 		await queryRunner.query(`DROP TABLE "transactions"`)
-		await queryRunner.query(
-			`DROP TYPE "public"."transactions_operation_enum"`,
-		)
+		await queryRunner.query(`DROP TYPE "public"."transactions_operation_enum"`)
 		await queryRunner.query(`DROP TYPE "public"."transactions_status_enum"`)
 	}
 }

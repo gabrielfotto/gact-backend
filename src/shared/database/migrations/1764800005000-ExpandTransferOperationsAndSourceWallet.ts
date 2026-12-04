@@ -1,9 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm'
 
 /** 1b04965 feat(transactions): detalha operações de transferência e carteira de origem */
-export class ExpandTransferOperationsAndSourceWallet1764800005000
-	implements MigrationInterface
-{
+export class ExpandTransferOperationsAndSourceWallet1764800005000 implements MigrationInterface {
 	name = 'ExpandTransferOperationsAndSourceWallet1764800005000'
 
 	public async up(queryRunner: QueryRunner): Promise<void> {
@@ -16,9 +14,7 @@ export class ExpandTransferOperationsAndSourceWallet1764800005000
 			ALTER COLUMN "operation" TYPE text
 			USING "operation"::text
 		`)
-		await queryRunner.query(
-			`DROP TYPE "public"."transactions_operation_enum"`,
-		)
+		await queryRunner.query(`DROP TYPE "public"."transactions_operation_enum"`)
 		await queryRunner.query(`
 			CREATE TYPE "public"."transactions_operation_enum" AS ENUM(
 				'deposit',
@@ -65,9 +61,7 @@ export class ExpandTransferOperationsAndSourceWallet1764800005000
 			ALTER COLUMN "operation" TYPE text
 			USING "operation"::text
 		`)
-		await queryRunner.query(
-			`DROP TYPE "public"."transactions_operation_enum"`,
-		)
+		await queryRunner.query(`DROP TYPE "public"."transactions_operation_enum"`)
 		await queryRunner.query(`
 			CREATE TYPE "public"."transactions_operation_enum" AS ENUM(
 				'deposit',

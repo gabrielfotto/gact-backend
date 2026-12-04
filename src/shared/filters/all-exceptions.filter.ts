@@ -19,17 +19,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
 		if (exception instanceof HttpException) {
 			const status = exception.getStatus()
 			const body = exception.getResponse()
-			res.status(status).json(
-				typeof body === 'string'
-					? { statusCode: status, message: body }
-					: body,
-			)
+			res
+				.status(status)
+				.json(
+					typeof body === 'string'
+						? { statusCode: status, message: body }
+						: body,
+				)
 			return
 		}
 
-		this.logger.error(
-			exception instanceof Error ? exception.stack : exception,
-		)
+		this.logger.error(exception instanceof Error ? exception.stack : exception)
 		res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
 			statusCode: 500,
 			message: 'Erro interno do servidor',

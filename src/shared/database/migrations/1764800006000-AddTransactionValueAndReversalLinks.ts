@@ -1,9 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm'
 
 /** 01f89c7 feat(transactions): adiciona value e vínculos de reversão na entity */
-export class AddTransactionValueAndReversalLinks1764800006000
-	implements MigrationInterface
-{
+export class AddTransactionValueAndReversalLinks1764800006000 implements MigrationInterface {
 	name = 'AddTransactionValueAndReversalLinks1764800006000'
 
 	public async up(queryRunner: QueryRunner): Promise<void> {

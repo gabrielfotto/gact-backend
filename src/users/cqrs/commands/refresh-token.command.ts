@@ -12,9 +12,10 @@ export class RefreshTokenCommand {
 }
 
 @CommandHandler(RefreshTokenCommand)
-export class RefreshTokenHandler
-	implements ICommandHandler<RefreshTokenCommand, TokenPair>
-{
+export class RefreshTokenHandler implements ICommandHandler<
+	RefreshTokenCommand,
+	TokenPair
+> {
 	private readonly logger = new Logger(RefreshTokenHandler.name)
 
 	constructor(private readonly tokens: TokenService) {}

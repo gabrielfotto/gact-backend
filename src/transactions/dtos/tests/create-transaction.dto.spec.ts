@@ -21,9 +21,9 @@ describe('CreateTransactionDto', () => {
 			value: '10.00',
 		})
 		const errors = await validate(dto)
-		expect(errors.some(error => error.property === 'destinationAddressId')).toBe(
-			true,
-		)
+		expect(
+			errors.some(error => error.property === 'destinationAddressId'),
+		).toBe(true)
 	})
 
 	it('exige originalTransactionId para reverse_deposit e omite value', async () => {

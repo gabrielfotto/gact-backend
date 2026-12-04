@@ -13,7 +13,10 @@ export class SignInCommand {
 }
 
 @CommandHandler(SignInCommand)
-export class SignInHandler implements ICommandHandler<SignInCommand, TokenPair> {
+export class SignInHandler implements ICommandHandler<
+	SignInCommand,
+	TokenPair
+> {
 	private readonly logger = new Logger(SignInHandler.name)
 
 	constructor(

@@ -1,9 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm'
 
 /** Alinha os valores de operation ao passado (evento já ocorrido). */
-export class RenameOperationsToPastTense1764800008000
-	implements MigrationInterface
-{
+export class RenameOperationsToPastTense1764800008000 implements MigrationInterface {
 	name = 'RenameOperationsToPastTense1764800008000'
 
 	public async up(queryRunner: QueryRunner): Promise<void> {
@@ -12,9 +10,7 @@ export class RenameOperationsToPastTense1764800008000
 			ALTER COLUMN "operation" TYPE text
 			USING "operation"::text
 		`)
-		await queryRunner.query(
-			`DROP TYPE "public"."transactions_operation_enum"`,
-		)
+		await queryRunner.query(`DROP TYPE "public"."transactions_operation_enum"`)
 		await queryRunner.query(`
 			CREATE TYPE "public"."transactions_operation_enum" AS ENUM(
 				'deposited',
@@ -44,9 +40,7 @@ export class RenameOperationsToPastTense1764800008000
 			ALTER COLUMN "operation" TYPE text
 			USING "operation"::text
 		`)
-		await queryRunner.query(
-			`DROP TYPE "public"."transactions_operation_enum"`,
-		)
+		await queryRunner.query(`DROP TYPE "public"."transactions_operation_enum"`)
 		await queryRunner.query(`
 			CREATE TYPE "public"."transactions_operation_enum" AS ENUM(
 				'deposit',

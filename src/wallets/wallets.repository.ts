@@ -1,10 +1,6 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import {
-	QueryFailedError,
-	type EntityManager,
-	type Repository,
-} from 'typeorm'
+import { QueryFailedError, type EntityManager, type Repository } from 'typeorm'
 import { generateWalletAddress } from './wallet-address.js'
 import { Wallet } from './wallets.entity.js'
 
@@ -26,10 +22,7 @@ export class WalletRepository {
 		})
 	}
 
-	findByUserId(
-		manager: EntityManager,
-		userId: string,
-	): Promise<Wallet | null> {
+	findByUserId(manager: EntityManager, userId: string): Promise<Wallet | null> {
 		return manager.getRepository(Wallet).findOne({ where: { userId } })
 	}
 
@@ -40,10 +33,7 @@ export class WalletRepository {
 		return manager.getRepository(Wallet).findOne({ where: { addressId } })
 	}
 
-	lockByUserId(
-		manager: EntityManager,
-		userId: string,
-	): Promise<Wallet | null> {
+	lockByUserId(manager: EntityManager, userId: string): Promise<Wallet | null> {
 		return manager
 			.getRepository(Wallet)
 			.createQueryBuilder('wallet')

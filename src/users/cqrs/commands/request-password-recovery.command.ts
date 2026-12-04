@@ -26,13 +26,10 @@ export type RequestPasswordRecoveryResult = {
 }
 
 @CommandHandler(RequestPasswordRecoveryCommand)
-export class RequestPasswordRecoveryHandler
-	implements
-		ICommandHandler<
-			RequestPasswordRecoveryCommand,
-			RequestPasswordRecoveryResult
-		>
-{
+export class RequestPasswordRecoveryHandler implements ICommandHandler<
+	RequestPasswordRecoveryCommand,
+	RequestPasswordRecoveryResult
+> {
 	private readonly logger = new Logger(RequestPasswordRecoveryHandler.name)
 
 	constructor(

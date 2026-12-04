@@ -1,7 +1,4 @@
-export {
-	CreateUserCommand,
-	CreateUserHandler,
-} from './create-user.command.js'
+export { CreateUserCommand, CreateUserHandler } from './create-user.command.js'
 export {
 	RefreshTokenCommand,
 	RefreshTokenHandler,

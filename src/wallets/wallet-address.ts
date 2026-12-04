@@ -5,9 +5,7 @@ const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
 
 export const WALLET_ADDRESS_LENGTH = 8
 
-export function generateWalletAddress(
-	length = WALLET_ADDRESS_LENGTH,
-): string {
+export function generateWalletAddress(length = WALLET_ADDRESS_LENGTH): string {
 	let address = ''
 	for (let i = 0; i < length; i++) {
 		address += ALPHABET[randomInt(ALPHABET.length)]

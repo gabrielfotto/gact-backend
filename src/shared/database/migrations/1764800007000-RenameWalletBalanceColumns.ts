@@ -1,9 +1,7 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm'
 
 /** 2ec5f52 refactor(transactions): prefixa saldos com wallet e normaliza addressId */
-export class RenameWalletBalanceColumns1764800007000
-	implements MigrationInterface
-{
+export class RenameWalletBalanceColumns1764800007000 implements MigrationInterface {
 	name = 'RenameWalletBalanceColumns1764800007000'
 
 	public async up(queryRunner: QueryRunner): Promise<void> {

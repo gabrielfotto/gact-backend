@@ -17,8 +17,7 @@ export enum CreateTransactionOperation {
 }
 
 /** Positive amount with up to 2 decimal places (rejects 0 / 0.00). */
-const POSITIVE_DECIMAL =
-	/^(?:0\.(?:0[1-9]|[1-9]\d?)|[1-9]\d*(?:\.\d{1,2})?)$/
+const POSITIVE_DECIMAL = /^(?:0\.(?:0[1-9]|[1-9]\d?)|[1-9]\d*(?:\.\d{1,2})?)$/
 
 export class CreateTransactionDto {
 	@IsEnum(CreateTransactionOperation, {
@@ -36,8 +35,7 @@ export class CreateTransactionDto {
 	@IsString({ message: 'value deve ser uma string' })
 	@IsNotEmpty({ message: 'value é obrigatório' })
 	@Matches(POSITIVE_DECIMAL, {
-		message:
-			'value deve ser um valor positivo com no máximo 2 casas decimais',
+		message: 'value deve ser um valor positivo com no máximo 2 casas decimais',
 	})
 	value?: string
 

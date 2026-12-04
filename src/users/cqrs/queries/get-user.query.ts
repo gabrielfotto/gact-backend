@@ -8,9 +8,10 @@ export class GetUserQuery {
 }
 
 @QueryHandler(GetUserQuery)
-export class GetUserHandler
-	implements IQueryHandler<GetUserQuery, UserResponseDto>
-{
+export class GetUserHandler implements IQueryHandler<
+	GetUserQuery,
+	UserResponseDto
+> {
 	private readonly logger = new Logger(GetUserHandler.name)
 
 	constructor(private readonly users: UserRepository) {}

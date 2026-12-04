@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { LessThan, type EntityManager, type Repository } from 'typeorm'
-import {
-	Transaction,
-	TransactionOperation,
-} from './transactions.entity.js'
+import { Transaction, TransactionOperation } from './transactions.entity.js'
 
 @Injectable()
 export class TransactionRepository {
@@ -13,10 +10,7 @@ export class TransactionRepository {
 		private readonly transactions: Repository<Transaction>,
 	) {}
 
-	findById(
-		manager: EntityManager,
-		id: string,
-	): Promise<Transaction | null> {
+	findById(manager: EntityManager, id: string): Promise<Transaction | null> {
 		return manager.getRepository(Transaction).findOne({ where: { id } })
 	}
 
