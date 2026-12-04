@@ -1,4 +1,3 @@
-import { PasswordHasher } from '@nestjs/authentication'
 import { describe, expect, it } from 'vitest'
 import {
 	ARGON2ID_OPTIONS,
@@ -25,15 +24,6 @@ describe('Argon2PasswordHasher', () => {
 		const production = new Argon2PasswordHasher(ARGON2ID_OPTIONS)
 
 		expect(production.needsRehash(encoded)).toBe(true)
-	})
-
-	it('aceita hash scrypt legado e marca para rehash', async () => {
-		const legacy = await new PasswordHasher({ logN: 10 }).hash(PASSWORD)
-
-		expect(legacy.startsWith('$scrypt$')).toBe(true)
-		await expect(hasher.verify(PASSWORD, legacy)).resolves.toBe(true)
-		await expect(hasher.verify('OutraSenha1!', legacy)).resolves.toBe(false)
-		expect(hasher.needsRehash(legacy)).toBe(true)
 	})
 
 	it('rejeita senha ausente depois de um verify dummy', async () => {

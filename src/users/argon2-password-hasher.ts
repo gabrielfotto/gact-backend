@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common'
-import { PasswordHasher } from '@nestjs/authentication'
 import argon2, { type HashOptions as Argon2Options } from 'argon2'
 
 /** OWASP: Argon2id, 19 MiB, 2 iterações, paralelismo 1. */
@@ -22,7 +21,6 @@ const DUMMY_PASSWORD = 'argon2id-dummy-password'
 
 @Injectable()
 export class Argon2PasswordHasher {
-	private readonly legacy = new PasswordHasher()
 	private dummyHash?: Promise<string>
 
 	constructor(private readonly options: Argon2Options = ARGON2ID_OPTIONS) {}
@@ -39,14 +37,10 @@ export class Argon2PasswordHasher {
 			await this.verifyDummy(password)
 			return false
 		}
-		if (encoded.startsWith('$scrypt$')) {
-			return this.legacy.verify(password, encoded)
-		}
 		return argon2.verify(encoded, password)
 	}
 
 	needsRehash(encoded: string): boolean {
-		if (encoded.startsWith('$scrypt$')) return true
 		return argon2.needsRehash(encoded, {
 			memoryCost: this.options.memoryCost,
 			timeCost: this.options.timeCost,
