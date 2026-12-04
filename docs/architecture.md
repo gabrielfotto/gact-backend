@@ -50,6 +50,7 @@ Evita IEEE 754 (`Number`): em saldos grandes ou somas repetidas, float pode engo
 
 ## Segurança
 
-- **Argon2id** para senhas.
+- **Senha** (cadastro e reset): mínimo 12 caracteres, com letra maiúscula, minúscula, número e caractere especial (`PASSWORD_PATTERN` em `src/users/dtos/password.constraints.ts`).
+- **Argon2id** para hash das senhas.
 - **Rate limit**: 100 req/min por tracker (`user:{id}` ou `ip:{ip}`); rotas públicas de auth com teto de 10/min.
 - **CORS** por `NODE_ENV`: development/test → localhost/127.0.0.1; production → `https://gact.ottodev.me`.
