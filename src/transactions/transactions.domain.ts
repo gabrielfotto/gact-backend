@@ -18,7 +18,7 @@ export class TransactionDomainError extends Error {
 	}
 }
 
-export class TransactionModel {
+export class TransactionDomain {
 	id!: string
 	status!: TransactionStatus
 	operation!: TransactionOperation
@@ -26,12 +26,12 @@ export class TransactionModel {
 	walletId!: string
 	relatedTransactionId?: string | null
 
-	constructor(data: Partial<TransactionModel>) {
+	constructor(data: Partial<TransactionDomain>) {
 		Object.assign(this, data)
 	}
 
-	static fromEntity(transaction: Transaction): TransactionModel {
-		return new TransactionModel({
+	static fromEntity(transaction: Transaction): TransactionDomain {
+		return new TransactionDomain({
 			id: transaction.id,
 			status: transaction.status,
 			operation: transaction.operation,

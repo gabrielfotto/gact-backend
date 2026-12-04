@@ -9,7 +9,7 @@ import { InjectDataSource } from '@nestjs/typeorm'
 import { DataSource, type EntityManager } from 'typeorm'
 import { normalizeWalletAddress } from '../../../wallets/wallet-address.js'
 import { Wallet } from '../../../wallets/wallets.entity.js'
-import { WalletModel } from '../../../wallets/wallets.model.js'
+import { WalletDomain } from '../../../wallets/wallets.domain.js'
 import { WalletRepository } from '../../../wallets/wallets.repository.js'
 import {
 	CreateTransactionDto,
@@ -25,8 +25,8 @@ import {
 } from '../../transactions.entity.js'
 import {
 	TransactionDomainError,
-	TransactionModel,
-} from '../../transactions.model.js'
+	TransactionDomain,
+} from '../../transactions.domain.js'
 import { TransactionRepository } from '../../transactions.repository.js'
 
 export class CreateTransactionCommand {
@@ -130,14 +130,14 @@ export class CreateTransactionHandler implements ICommandHandler<
 		)
 		await this.assertNotAlreadyReversed(manager, originalTransaction.id)
 
-		const transactionModel = TransactionModel.fromEntity(originalTransaction)
-		const value = transactionModel.reversalValue
+		const transactionDomain = TransactionDomain.fromEntity(originalTransaction)
+		const value = transactionDomain.reversalValue
 
-		const walletModel = new WalletModel({
+		const walletDomain = new WalletDomain({
 			userId: wallet.userId,
 			balance: wallet.balance,
 		})
-		if (!walletModel.hasEnoughBalance(value)) {
+		if (!walletDomain.hasEnoughBalance(value)) {
 			throw new BadRequestException('Saldo insuficiente')
 		}
 
@@ -176,7 +176,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 		}
 
 		try {
-			TransactionModel.assertDistinctWallets(
+			TransactionDomain.assertDistinctWallets(
 				senderWalletLookup.id,
 				destinationWalletLookup.id,
 			)
@@ -191,11 +191,11 @@ export class CreateTransactionHandler implements ICommandHandler<
 		)
 
 		const amount = formatAmount(value)
-		const senderWalletModel = new WalletModel({
+		const senderWalletDomain = new WalletDomain({
 			userId: senderWallet.userId,
 			balance: senderWallet.balance,
 		})
-		if (!senderWalletModel.hasEnoughBalance(amount)) {
+		if (!senderWalletDomain.hasEnoughBalance(amount)) {
 			throw new BadRequestException('Saldo insuficiente')
 		}
 
@@ -267,13 +267,13 @@ export class CreateTransactionHandler implements ICommandHandler<
 		)
 		await this.assertNotAlreadyReversed(manager, originalTransaction.id)
 
-		const transactionModel = TransactionModel.fromEntity(originalTransaction)
-		const value = transactionModel.reversalValue
+		const transactionDomain = TransactionDomain.fromEntity(originalTransaction)
+		const value = transactionDomain.reversalValue
 
 		const transferReceivedTransaction =
 			await this.transactions.findTransferReceived(
 				manager,
-				transactionModel.relatedTransactionId!,
+				transactionDomain.relatedTransactionId!,
 			)
 		if (!transferReceivedTransaction) {
 			throw new NotFoundException(
@@ -287,11 +287,11 @@ export class CreateTransactionHandler implements ICommandHandler<
 			transferReceivedTransaction.walletId,
 		)
 
-		const destinationWalletModel = new WalletModel({
+		const destinationWalletDomain = new WalletDomain({
 			userId: destinationWallet.userId,
 			balance: destinationWallet.balance,
 		})
-		if (!destinationWalletModel.hasEnoughBalance(value)) {
+		if (!destinationWalletDomain.hasEnoughBalance(value)) {
 			throw new BadRequestException(
 				'Saldo insuficiente na carteira de destino para reverter a transferência',
 			)
@@ -403,13 +403,13 @@ export class CreateTransactionHandler implements ICommandHandler<
 			throw new NotFoundException('Transação original não encontrada')
 		}
 
-		const transactionModel = TransactionModel.fromEntity(originalTransaction)
-		if (!transactionModel.belongsToWallet(walletId)) {
+		const transactionDomain = TransactionDomain.fromEntity(originalTransaction)
+		if (!transactionDomain.belongsToWallet(walletId)) {
 			throw new NotFoundException('Transação original não encontrada')
 		}
 
 		try {
-			transactionModel.assertReversible(expectedOperation)
+			transactionDomain.assertReversible(expectedOperation)
 		} catch (error) {
 			throw mapTransactionDomainError(error)
 		}

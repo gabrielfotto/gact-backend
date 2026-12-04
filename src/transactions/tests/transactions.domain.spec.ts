@@ -6,8 +6,8 @@ import {
 } from '../transactions.entity.js'
 import {
 	TransactionDomainError,
-	TransactionModel,
-} from '../transactions.model.js'
+	TransactionDomain,
+} from '../transactions.domain.js'
 
 function buildTransaction(overrides: Partial<Transaction> = {}): Transaction {
 	return {
@@ -24,62 +24,62 @@ function buildTransaction(overrides: Partial<Transaction> = {}): Transaction {
 	} as Transaction
 }
 
-describe('TransactionModel', () => {
+describe('TransactionDomain', () => {
 	it('belongsToWallet compara a carteira dona', () => {
-		const model = TransactionModel.fromEntity(buildTransaction())
-		expect(model.belongsToWallet('wallet-1')).toBe(true)
-		expect(model.belongsToWallet('wallet-2')).toBe(false)
+		const domain = TransactionDomain.fromEntity(buildTransaction())
+		expect(domain.belongsToWallet('wallet-1')).toBe(true)
+		expect(domain.belongsToWallet('wallet-2')).toBe(false)
 	})
 
 	it('reversalValue formata o valor absoluto original', () => {
-		const model = TransactionModel.fromEntity(buildTransaction())
-		expect(model.reversalValue).toBe('30.50')
+		const domain = TransactionDomain.fromEntity(buildTransaction())
+		expect(domain.reversalValue).toBe('30.50')
 	})
 
 	it('assertReversible aceita depósito com success', () => {
-		const model = TransactionModel.fromEntity(buildTransaction())
+		const domain = TransactionDomain.fromEntity(buildTransaction())
 		expect(() =>
-			model.assertReversible(TransactionOperation.Deposited),
+			domain.assertReversible(TransactionOperation.Deposited),
 		).not.toThrow()
 	})
 
 	it('assertReversible rejeita operação incorreta', () => {
-		const model = TransactionModel.fromEntity(buildTransaction())
+		const domain = TransactionDomain.fromEntity(buildTransaction())
 		expect(() =>
-			model.assertReversible(TransactionOperation.TransferSent),
+			domain.assertReversible(TransactionOperation.TransferSent),
 		).toThrow(TransactionDomainError)
 	})
 
 	it('assertReversible rejeita status diferente de success', () => {
-		const model = TransactionModel.fromEntity(
+		const domain = TransactionDomain.fromEntity(
 			buildTransaction({ status: TransactionStatus.Pending }),
 		)
 		expect(() =>
-			model.assertReversible(TransactionOperation.Deposited),
+			domain.assertReversible(TransactionOperation.Deposited),
 		).toThrow(TransactionDomainError)
 	})
 
 	it('assertReversible exige relatedTransactionId para transfer_sent', () => {
-		const model = TransactionModel.fromEntity(
+		const domain = TransactionDomain.fromEntity(
 			buildTransaction({
 				operation: TransactionOperation.TransferSent,
 				relatedTransactionId: null,
 			}),
 		)
 		expect(() =>
-			model.assertReversible(TransactionOperation.TransferSent),
+			domain.assertReversible(TransactionOperation.TransferSent),
 		).toThrow(TransactionDomainError)
 	})
 
 	it('assertDistinctWallets rejeita a mesma carteira', () => {
 		expect(() =>
-			TransactionModel.assertDistinctWallets('wallet-1', 'wallet-1'),
+			TransactionDomain.assertDistinctWallets('wallet-1', 'wallet-1'),
 		).toThrow(TransactionDomainError)
 	})
 
 	it('assertDistinctWallets aceita carteiras diferentes', () => {
 		expect(() =>
-			TransactionModel.assertDistinctWallets('wallet-1', 'wallet-2'),
+			TransactionDomain.assertDistinctWallets('wallet-1', 'wallet-2'),
 		).not.toThrow()
 	})
 })

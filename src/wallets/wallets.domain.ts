@@ -1,10 +1,10 @@
 import { hasAtLeast } from '../transactions/money.js'
 
-export class WalletModel {
+export class WalletDomain {
 	userId: string
 	balance: string
 
-	constructor(data: Partial<WalletModel>) {
+	constructor(data: Partial<WalletDomain>) {
 		Object.assign(this, data)
 	}
 
