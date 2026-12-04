@@ -26,7 +26,10 @@ import { UserRepository } from './users.repository.js'
 	],
 	controllers: [UsersController],
 	providers: [
-		{ provide: PasswordHasher, useClass: Argon2PasswordHasher },
+		{
+			provide: PasswordHasher,
+			useFactory: () => new Argon2PasswordHasher(),
+		},
 		JwtAuth,
 		UserRepository,
 		CreateUserHandler,
