@@ -144,6 +144,17 @@ describe('Carteira (e2e)', () => {
 		expect(tokens.accessToken).toEqual(expect.any(String))
 		expect(tokens.refreshToken).toEqual(expect.any(String))
 
+		const wallet = await request(http)
+			.get('/wallets/me')
+			.set(auth(tokens))
+			.expect(200)
+		expect(wallet.body).toMatchObject({
+			userId: user.id,
+			balance: '0.00',
+			addressId: expect.any(String),
+		})
+		expect((wallet.body as { addressId: string }).addressId).toHaveLength(8)
+
 		const me = await request(http)
 			.get('/users/me')
 			.set(auth(tokens))

@@ -7,7 +7,7 @@ Visão das decisões de desenho da API de carteira. Modelo de dados: [entities.m
 | Módulo | Responsabilidade |
 | --- | --- |
 | `UsersModule` | Cadastro, sign-in, tokens, recuperação de senha |
-| `WalletsModule` | Carteira 1:1 com usuário; `addressId` para receber transferências |
+| `WalletsModule` | Carteira 1:1 com usuário; `GET /wallets/me`; `addressId` para receber transferências |
 | `TransactionsModule` | Criação e listagem via CQRS |
 | `RateLimitModule` | Throttler global (após `AuthenticationModule`) |
 | Shared | TypeORM/migrations, filtro de exceções, e-mail SES |

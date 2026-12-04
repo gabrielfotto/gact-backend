@@ -22,6 +22,10 @@ export class WalletRepository {
 		})
 	}
 
+	findOneByUserId(userId: string): Promise<Wallet | null> {
+		return this.wallets.findOne({ where: { userId } })
+	}
+
 	findByUserId(manager: EntityManager, userId: string): Promise<Wallet | null> {
 		return manager.getRepository(Wallet).findOne({ where: { userId } })
 	}

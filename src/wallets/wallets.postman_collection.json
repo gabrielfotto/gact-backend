@@ -1,7 +1,7 @@
 {
 	"info": {
 		"name": "Wallets",
-		"description": "Endpoints de wallets. Ainda não há rotas implementadas.",
+		"description": "Carteira do usuário autenticado (saldo e addressId para receber transferências).",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -10,9 +10,24 @@
 			"value": "http://localhost:3000"
 		},
 		{
-			"key": "walletId",
+			"key": "accessToken",
 			"value": ""
 		}
 	],
-	"item": []
+	"item": [
+		{
+			"name": "Get my wallet",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{accessToken}}"
+					}
+				],
+				"url": "{{baseUrl}}/wallets/me",
+				"description": "Retorna id, balance, addressId e userId da carteira do usuário autenticado."
+			}
+		}
+	]
 }
