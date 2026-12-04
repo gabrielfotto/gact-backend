@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 import { CurrentUser, Public, type TokenPair } from '@nestjs/authentication'
+import { Throttle } from '@nestjs/throttler'
 import {
 	CreateUserCommand,
 	RefreshTokenCommand,
@@ -38,12 +39,14 @@ export class UsersController {
 	) {}
 
 	@Public()
+	@Throttle({ default: { limit: 10, ttl: 60_000 } })
 	@Post()
 	create(@Body() body: CreateUserDto): Promise<UserResponseDto> {
 		return this.commandBus.execute(new CreateUserCommand(body))
 	}
 
 	@Public()
+	@Throttle({ default: { limit: 10, ttl: 60_000 } })
 	@Post('sign-in')
 	@HttpCode(200)
 	signIn(@Body() body: SignInDto): Promise<TokenPair> {
@@ -65,6 +68,7 @@ export class UsersController {
 	}
 
 	@Public()
+	@Throttle({ default: { limit: 10, ttl: 60_000 } })
 	@Post('password-recovery')
 	@HttpCode(200)
 	requestRecovery(
@@ -74,6 +78,7 @@ export class UsersController {
 	}
 
 	@Public()
+	@Throttle({ default: { limit: 10, ttl: 60_000 } })
 	@Post('password-reset')
 	@HttpCode(204)
 	resetPassword(@Body() body: ResetPasswordDto): Promise<void> {

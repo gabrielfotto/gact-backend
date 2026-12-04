@@ -10,6 +10,7 @@ import { AppService } from './app.service.js'
 import { EnvironmentVariables, validateEnv } from './env.validation.js'
 import { buildTypeOrmOptions } from './shared/database/index.js'
 import { AllExceptionsFilter } from './shared/filters/all-exceptions.filter.js'
+import { RateLimitModule } from './shared/rate-limit/rate-limit.module.js'
 import { UsersModule } from './users/users.module.js'
 import { WalletsModule } from './wallets/wallets.module.js'
 import { TransactionsModule } from './transactions/transactions.module.js'
@@ -38,6 +39,7 @@ import { TransactionsModule } from './transactions/transactions.module.js'
 				},
 			}),
 		}),
+		RateLimitModule,
 		TypeOrmModule.forRootAsync({
 			inject: [ConfigService],
 			useFactory: (config: ConfigService<EnvironmentVariables, true>) => ({

@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import { PasswordHasher } from '@nestjs/authentication'
+import { ThrottlerGuard } from '@nestjs/throttler'
 import { DataSource } from 'typeorm'
 import { configureApp } from '../src/app.setup.js'
 import {
@@ -15,6 +16,8 @@ export async function createTestApp(): Promise<INestApplication> {
 	})
 		.overrideProvider(PasswordHasher)
 		.useValue(new Argon2PasswordHasher(ARGON2ID_TEST_OPTIONS))
+		.overrideProvider(ThrottlerGuard)
+		.useValue({ canActivate: () => true })
 		.compile()
 
 	const app = moduleRef.createNestApplication()
