@@ -7,7 +7,7 @@ import {
 } from '../create-transaction.dto.js'
 
 describe('CreateTransactionDto', () => {
-	it('accepts a valid deposit payload', async () => {
+	it('aceita um payload de depósito válido', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
 			operation: CreateTransactionOperation.Deposit,
 			value: '10.50',
@@ -15,7 +15,7 @@ describe('CreateTransactionDto', () => {
 		expect(await validate(dto)).toHaveLength(0)
 	})
 
-	it('requires destinationAddressId for transfer', async () => {
+	it('exige destinationAddressId para transfer', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
 			operation: CreateTransactionOperation.Transfer,
 			value: '10.00',
@@ -26,7 +26,7 @@ describe('CreateTransactionDto', () => {
 		)
 	})
 
-	it('requires originalTransactionId for reverse_deposit and omits value', async () => {
+	it('exige originalTransactionId para reverse_deposit e omite value', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
 			operation: CreateTransactionOperation.ReverseDeposit,
 		})
@@ -37,7 +37,7 @@ describe('CreateTransactionDto', () => {
 		expect(errors.some(error => error.property === 'value')).toBe(false)
 	})
 
-	it('accepts reverse_deposit without value', async () => {
+	it('aceita reverse_deposit sem value', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
 			operation: CreateTransactionOperation.ReverseDeposit,
 			originalTransactionId: '019a0000-0000-7000-8000-000000000001',
@@ -45,7 +45,7 @@ describe('CreateTransactionDto', () => {
 		expect(await validate(dto)).toHaveLength(0)
 	})
 
-	it('rejects zero value', async () => {
+	it('rejeita value zero', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
 			operation: CreateTransactionOperation.Deposit,
 			value: '0.00',
@@ -54,7 +54,44 @@ describe('CreateTransactionDto', () => {
 		expect(errors.some(error => error.property === 'value')).toBe(true)
 	})
 
-	it('rejects transfer_received as a client operation', async () => {
+	it('rejeita value negativo', async () => {
+		const dto = plainToInstance(CreateTransactionDto, {
+			operation: CreateTransactionOperation.Deposit,
+			value: '-10.00',
+		})
+		const errors = await validate(dto)
+		expect(errors.some(error => error.property === 'value')).toBe(true)
+	})
+
+	it('aceita um payload de transfer válido', async () => {
+		const dto = plainToInstance(CreateTransactionDto, {
+			operation: CreateTransactionOperation.Transfer,
+			value: '10.00',
+			destinationAddressId: '7K2M9XQH',
+		})
+		expect(await validate(dto)).toHaveLength(0)
+	})
+
+	it('aceita reverse_transfer sem value', async () => {
+		const dto = plainToInstance(CreateTransactionDto, {
+			operation: CreateTransactionOperation.ReverseTransfer,
+			originalTransactionId: '019a0000-0000-7000-8000-000000000001',
+		})
+		expect(await validate(dto)).toHaveLength(0)
+	})
+
+	it('exige originalTransactionId para reverse_transfer e omite value', async () => {
+		const dto = plainToInstance(CreateTransactionDto, {
+			operation: CreateTransactionOperation.ReverseTransfer,
+		})
+		const errors = await validate(dto)
+		expect(
+			errors.some(error => error.property === 'originalTransactionId'),
+		).toBe(true)
+		expect(errors.some(error => error.property === 'value')).toBe(false)
+	})
+
+	it('rejeita transfer_received como operação do cliente', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
 			operation: 'transfer_received',
 			value: '10.00',

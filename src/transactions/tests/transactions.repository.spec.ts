@@ -1,11 +1,16 @@
+import { LessThan } from 'typeorm'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { Transaction } from '../transactions.entity.js'
+import {
+	Transaction,
+	TransactionOperation,
+} from '../transactions.entity.js'
 import { TransactionRepository } from '../transactions.repository.js'
 
 describe('TransactionRepository', () => {
 	const transactions = {
 		exists: vi.fn(),
 		findOne: vi.fn(),
+		find: vi.fn(),
 		create: vi.fn(),
 		save: vi.fn(),
 	}
@@ -19,10 +24,35 @@ describe('TransactionRepository', () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks()
-		repository = new TransactionRepository({} as never)
+		repository = new TransactionRepository(transactions as never)
 	})
 
-	it('existsReversal checks originalTransactionId', async () => {
+	it('findById carrega a transação pelo id', async () => {
+		transactions.findOne.mockResolvedValue({ id: 'tx-1' })
+
+		await expect(
+			repository.findById(manager as never, 'tx-1'),
+		).resolves.toMatchObject({ id: 'tx-1' })
+		expect(transactions.findOne).toHaveBeenCalledWith({
+			where: { id: 'tx-1' },
+		})
+	})
+
+	it('findTransferReceived filtra por id relacionado e operação', async () => {
+		transactions.findOne.mockResolvedValue({ id: 'recv-1' })
+
+		await expect(
+			repository.findTransferReceived(manager as never, 'pair-1'),
+		).resolves.toMatchObject({ id: 'recv-1' })
+		expect(transactions.findOne).toHaveBeenCalledWith({
+			where: {
+				relatedTransactionId: 'pair-1',
+				operation: TransactionOperation.TransferReceived,
+			},
+		})
+	})
+
+	it('existsReversal verifica originalTransactionId', async () => {
 		transactions.exists.mockResolvedValue(true)
 
 		await expect(
@@ -33,7 +63,7 @@ describe('TransactionRepository', () => {
 		})
 	})
 
-	it('nextUuid reads uuidv7 from postgres', async () => {
+	it('nextUuid lê uuidv7 do postgres', async () => {
 		manager.query.mockResolvedValue([{ id: 'uuid-1' }])
 
 		await expect(repository.nextUuid(manager as never)).resolves.toBe(
@@ -42,7 +72,7 @@ describe('TransactionRepository', () => {
 		expect(manager.query).toHaveBeenCalledWith('SELECT uuidv7() AS id')
 	})
 
-	it('insert creates and saves the transaction', async () => {
+	it('insert cria e salva a transação', async () => {
 		const payload = { walletId: 'wallet-1' } as Partial<Transaction>
 		transactions.create.mockReturnValue(payload)
 		transactions.save.mockResolvedValue({ id: 'tx-1', ...payload })
@@ -52,5 +82,35 @@ describe('TransactionRepository', () => {
 		).resolves.toMatchObject({ id: 'tx-1', walletId: 'wallet-1' })
 		expect(transactions.create).toHaveBeenCalledWith(payload)
 		expect(transactions.save).toHaveBeenCalledWith(payload)
+	})
+
+	it('listByWalletId pagina com cursor LessThan e take limit + 1', async () => {
+		transactions.find.mockResolvedValue([])
+
+		await repository.listByWalletId('wallet-1', {
+			cursor: 'tx-9',
+			limit: 20,
+		})
+
+		expect(transactions.find).toHaveBeenCalledWith({
+			where: {
+				walletId: 'wallet-1',
+				id: LessThan('tx-9'),
+			},
+			order: { id: 'DESC' },
+			take: 21,
+		})
+	})
+
+	it('listByWalletId omite o cursor quando não informado', async () => {
+		transactions.find.mockResolvedValue([])
+
+		await repository.listByWalletId('wallet-1', { limit: 5 })
+
+		expect(transactions.find).toHaveBeenCalledWith({
+			where: { walletId: 'wallet-1' },
+			order: { id: 'DESC' },
+			take: 6,
+		})
 	})
 })

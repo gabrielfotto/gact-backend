@@ -21,10 +21,41 @@ describe('WalletRepository', () => {
 	beforeEach(() => {
 		vi.clearAllMocks()
 		wallets.create.mockImplementation((value: Partial<Wallet>) => value)
-		repository = new WalletRepository({} as never)
+		repository = new WalletRepository(wallets as never)
 	})
 
-	it('lockByUserId applies pessimistic_write', async () => {
+	it('findIdByUserId seleciona apenas o id da carteira', async () => {
+		wallets.findOne.mockResolvedValue({ id: 'wallet-1' })
+
+		await expect(repository.findIdByUserId('user-1')).resolves.toEqual({
+			id: 'wallet-1',
+		})
+		expect(wallets.findOne).toHaveBeenCalledWith({
+			where: { userId: 'user-1' },
+			select: { id: true },
+		})
+	})
+
+	it('findByUserId e findByAddressId delegam ao repo do manager', async () => {
+		wallets.findOne
+			.mockResolvedValueOnce({ id: 'wallet-1', userId: 'user-1' })
+			.mockResolvedValueOnce({ id: 'wallet-2', addressId: '7K2M9XQH' })
+
+		await expect(
+			repository.findByUserId(manager as never, 'user-1'),
+		).resolves.toMatchObject({ id: 'wallet-1' })
+		await expect(
+			repository.findByAddressId(manager as never, '7K2M9XQH'),
+		).resolves.toMatchObject({ id: 'wallet-2' })
+		expect(wallets.findOne).toHaveBeenNthCalledWith(1, {
+			where: { userId: 'user-1' },
+		})
+		expect(wallets.findOne).toHaveBeenNthCalledWith(2, {
+			where: { addressId: '7K2M9XQH' },
+		})
+	})
+
+	it('lockByUserId aplica pessimistic_write', async () => {
 		const qb = {
 			setLock: vi.fn().mockReturnThis(),
 			where: vi.fn().mockReturnThis(),
@@ -41,7 +72,35 @@ describe('WalletRepository', () => {
 		expect(result).toEqual({ id: 'wallet-1' })
 	})
 
-	it('retries createWithUniqueAddress on address_id collision', async () => {
+	it('lockById aplica pessimistic_write por id', async () => {
+		const qb = {
+			setLock: vi.fn().mockReturnThis(),
+			where: vi.fn().mockReturnThis(),
+			getOne: vi.fn().mockResolvedValue({ id: 'wallet-1' }),
+		}
+		wallets.createQueryBuilder.mockReturnValue(qb)
+
+		const result = await repository.lockById(manager as never, 'wallet-1')
+
+		expect(qb.setLock).toHaveBeenCalledWith('pessimistic_write')
+		expect(qb.where).toHaveBeenCalledWith('wallet.id = :id', {
+			id: 'wallet-1',
+		})
+		expect(result).toEqual({ id: 'wallet-1' })
+	})
+
+	it('updateBalance atualiza o saldo da carteira', async () => {
+		wallets.update.mockResolvedValue({ affected: 1 })
+
+		await repository.updateBalance(manager as never, 'wallet-1', '42.00')
+
+		expect(wallets.update).toHaveBeenCalledWith(
+			{ id: 'wallet-1' },
+			{ balance: '42.00' },
+		)
+	})
+
+	it('retenta createWithUniqueAddress em colisão de address_id', async () => {
 		wallets.save
 			.mockRejectedValueOnce(
 				new QueryFailedError('INSERT', [], {
@@ -61,5 +120,19 @@ describe('WalletRepository', () => {
 			repository.createWithUniqueAddress(manager as never, 'user-1'),
 		).resolves.toMatchObject({ id: 'wallet-1', userId: 'user-1' })
 		expect(wallets.save).toHaveBeenCalledTimes(2)
+	})
+
+	it('relança erro após esgotar as retentativas de colisão de endereço', async () => {
+		const collision = new QueryFailedError('INSERT', [], {
+			code: '23505',
+			constraint: 'UQ_wallets_address_id',
+			detail: 'Key (address_id)=(AAAAAAA2) already exists.',
+		} as Error)
+		wallets.save.mockRejectedValue(collision)
+
+		await expect(
+			repository.createWithUniqueAddress(manager as never, 'user-1'),
+		).rejects.toBe(collision)
+		expect(wallets.save).toHaveBeenCalledTimes(5)
 	})
 })

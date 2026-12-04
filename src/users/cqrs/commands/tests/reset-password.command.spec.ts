@@ -48,7 +48,7 @@ describe('ResetPasswordHandler', () => {
 		})
 	}
 
-	it('updates the password and clears the cache for a valid pin', async () => {
+	it('atualiza a senha e limpa o cache com pin válido', async () => {
 		cache.get.mockResolvedValue({
 			pinHash: hashPin('123456'),
 			attempts: 0,
@@ -68,7 +68,7 @@ describe('ResetPasswordHandler', () => {
 		expect(cache.del).toHaveBeenCalledWith('password-reset:ada@example.com')
 	})
 
-	it('rejects an expired or missing pin', async () => {
+	it('rejeita pin expirado ou ausente', async () => {
 		cache.get.mockResolvedValue(undefined)
 
 		await expect(
@@ -77,7 +77,7 @@ describe('ResetPasswordHandler', () => {
 		expect(users.updatePasswordHashByEmail).not.toHaveBeenCalled()
 	})
 
-	it('increments attempts on a wrong pin', async () => {
+	it('incrementa tentativas com pin incorreto', async () => {
 		cache.get.mockResolvedValue({
 			pinHash: hashPin('000000'),
 			attempts: 1,
@@ -95,7 +95,7 @@ describe('ResetPasswordHandler', () => {
 		expect(cache.del).not.toHaveBeenCalled()
 	})
 
-	it('clears the cache when max attempts are reached', async () => {
+	it('limpa o cache ao atingir o máximo de tentativas', async () => {
 		cache.get.mockResolvedValue({
 			pinHash: hashPin('000000'),
 			attempts: 4,
@@ -107,5 +107,19 @@ describe('ResetPasswordHandler', () => {
 
 		expect(cache.del).toHaveBeenCalledWith('password-reset:ada@example.com')
 		expect(cache.set).not.toHaveBeenCalled()
+	})
+
+	it('rejeita quando o pin é válido mas o usuário não existe mais', async () => {
+		cache.get.mockResolvedValue({
+			pinHash: hashPin('123456'),
+			attempts: 0,
+		})
+		passwordHasher.hash.mockResolvedValue('new-hash')
+		users.updatePasswordHashByEmail.mockResolvedValue(0)
+
+		await expect(
+			handler.execute(new ResetPasswordCommand(dto())),
+		).rejects.toBeInstanceOf(UnauthorizedException)
+		expect(cache.del).toHaveBeenCalledWith('password-reset:ada@example.com')
 	})
 })
