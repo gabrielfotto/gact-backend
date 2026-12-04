@@ -35,7 +35,7 @@ describe('RequestPasswordRecoveryHandler', () => {
 		)
 	})
 
-	it('does not email or cache when the user does not exist', async () => {
+	it('não envia e-mail nem grava cache quando o usuário não existe', async () => {
 		users.findByEmail.mockResolvedValue(null)
 		const dto = Object.assign(new RequestPasswordRecoveryDto(), {
 			email: 'missing@example.com',
@@ -51,7 +51,7 @@ describe('RequestPasswordRecoveryHandler', () => {
 		expect(email.send).not.toHaveBeenCalled()
 	})
 
-	it('stores a pin hash and emails the pin when the user exists', async () => {
+	it('armazena o hash do pin e envia o e-mail quando o usuário existe', async () => {
 		users.findByEmail.mockResolvedValue({
 			id: 'user-1',
 			email: 'ada@example.com',

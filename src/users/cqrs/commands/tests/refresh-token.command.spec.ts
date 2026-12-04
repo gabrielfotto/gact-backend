@@ -19,7 +19,7 @@ describe('RefreshTokenHandler', () => {
 		handler = new RefreshTokenHandler(tokens as never)
 	})
 
-	it('returns a new token pair', async () => {
+	it('retorna um novo par de tokens', async () => {
 		const pair = {
 			accessToken: 'new-access',
 			refreshToken: 'new-refresh',
@@ -36,7 +36,7 @@ describe('RefreshTokenHandler', () => {
 		expect(tokens.refresh).toHaveBeenCalledWith('old-refresh')
 	})
 
-	it('maps RefreshTokenError to UnauthorizedException', async () => {
+	it('mapeia RefreshTokenError para UnauthorizedException', async () => {
 		tokens.refresh.mockRejectedValue(new RefreshTokenError('invalid'))
 		const dto = Object.assign(new RefreshTokenDto(), {
 			refreshToken: 'bad-token',

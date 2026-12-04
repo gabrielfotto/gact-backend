@@ -14,7 +14,7 @@ describe('GetUserHandler', () => {
 		handler = new GetUserHandler(users as never)
 	})
 
-	it('returns user response dto fields', async () => {
+	it('retorna os campos do dto de resposta do usuário', async () => {
 		const createdAt = new Date('2026-01-01T00:00:00.000Z')
 		users.findById.mockResolvedValue({
 			id: 'user-1',
@@ -32,7 +32,7 @@ describe('GetUserHandler', () => {
 		expect(users.findById).toHaveBeenCalledWith('user-1')
 	})
 
-	it('throws NotFoundException when the user does not exist', async () => {
+	it('lança NotFoundException quando o usuário não existe', async () => {
 		users.findById.mockResolvedValue(null)
 
 		await expect(

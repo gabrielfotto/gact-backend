@@ -27,32 +27,32 @@ function buildTransaction(
 }
 
 describe('TransactionModel', () => {
-	it('belongsToWallet compares wallet ownership', () => {
+	it('belongsToWallet compara a carteira dona', () => {
 		const model = TransactionModel.fromEntity(buildTransaction())
 		expect(model.belongsToWallet('wallet-1')).toBe(true)
 		expect(model.belongsToWallet('wallet-2')).toBe(false)
 	})
 
-	it('reversalValue formats the absolute original amount', () => {
+	it('reversalValue formata o valor absoluto original', () => {
 		const model = TransactionModel.fromEntity(buildTransaction())
 		expect(model.reversalValue).toBe('30.50')
 	})
 
-	it('assertReversible accepts a successful deposit', () => {
+	it('assertReversible aceita depósito com success', () => {
 		const model = TransactionModel.fromEntity(buildTransaction())
 		expect(() =>
 			model.assertReversible(TransactionOperation.Deposited),
 		).not.toThrow()
 	})
 
-	it('assertReversible rejects wrong operation', () => {
+	it('assertReversible rejeita operação incorreta', () => {
 		const model = TransactionModel.fromEntity(buildTransaction())
 		expect(() =>
 			model.assertReversible(TransactionOperation.TransferSent),
 		).toThrow(TransactionDomainError)
 	})
 
-	it('assertReversible rejects non-success status', () => {
+	it('assertReversible rejeita status diferente de success', () => {
 		const model = TransactionModel.fromEntity(
 			buildTransaction({ status: TransactionStatus.Pending }),
 		)
@@ -61,7 +61,7 @@ describe('TransactionModel', () => {
 		).toThrow(TransactionDomainError)
 	})
 
-	it('assertReversible requires relatedTransactionId for transfer_sent', () => {
+	it('assertReversible exige relatedTransactionId para transfer_sent', () => {
 		const model = TransactionModel.fromEntity(
 			buildTransaction({
 				operation: TransactionOperation.TransferSent,
@@ -73,13 +73,13 @@ describe('TransactionModel', () => {
 		).toThrow(TransactionDomainError)
 	})
 
-	it('assertDistinctWallets rejects the same wallet', () => {
+	it('assertDistinctWallets rejeita a mesma carteira', () => {
 		expect(() =>
 			TransactionModel.assertDistinctWallets('wallet-1', 'wallet-1'),
 		).toThrow(TransactionDomainError)
 	})
 
-	it('assertDistinctWallets accepts different wallets', () => {
+	it('assertDistinctWallets aceita carteiras diferentes', () => {
 		expect(() =>
 			TransactionModel.assertDistinctWallets('wallet-1', 'wallet-2'),
 		).not.toThrow()

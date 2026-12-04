@@ -18,7 +18,7 @@ describe('AllExceptionsFilter', () => {
 		filter = new AllExceptionsFilter()
 	})
 
-	it('preserves HttpException status and body without logging', () => {
+	it('preserva status e body de HttpException sem logar', () => {
 		const errorSpy = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
 		const exception = new NotFoundException('Usuário não encontrado')
 
@@ -30,7 +30,7 @@ describe('AllExceptionsFilter', () => {
 		errorSpy.mockRestore()
 	})
 
-	it('logs unexpected errors and returns a generic 500', () => {
+	it('loga erros inesperados e retorna 500 genérico', () => {
 		const errorSpy = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined)
 		const exception = new Error('boom')
 

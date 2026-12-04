@@ -17,7 +17,7 @@ describe('RevokeTokenHandler', () => {
 		handler = new RevokeTokenHandler(tokens as never)
 	})
 
-	it('revokes the refresh token', async () => {
+	it('revoga o refresh token', async () => {
 		tokens.revoke.mockResolvedValue(true)
 		const dto = Object.assign(new RevokeTokenDto(), {
 			refreshToken: 'refresh-token',
@@ -29,7 +29,7 @@ describe('RevokeTokenHandler', () => {
 		expect(tokens.revoke).toHaveBeenCalledWith('refresh-token')
 	})
 
-	it('stays silent when the token is unknown', async () => {
+	it('permanece silencioso quando o token é desconhecido', async () => {
 		tokens.revoke.mockResolvedValue(false)
 		const dto = Object.assign(new RevokeTokenDto(), {
 			refreshToken: 'unknown',

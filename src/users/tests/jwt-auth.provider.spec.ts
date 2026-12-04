@@ -16,13 +16,13 @@ describe('JwtAuth', () => {
 		provider = new JwtAuth(users as never, registry as never)
 	})
 
-	it('registers itself with the authentication registry', () => {
+	it('se registra no authentication registry', () => {
 		expect(registry.registerProvider).toHaveBeenCalledWith(provider, {
 			order: 1,
 		})
 	})
 
-	it('loads the user by sub without the password hash', async () => {
+	it('carrega o usuário pelo sub sem o password hash', async () => {
 		const user = {
 			id: 'user-1',
 			name: 'Ada Lovelace',
@@ -42,7 +42,7 @@ describe('JwtAuth', () => {
 		expect(users.findById).toHaveBeenCalledWith('user-1')
 	})
 
-	it('returns null when sub is missing', async () => {
+	it('retorna null quando sub está ausente', async () => {
 		await expect(
 			(
 				provider as unknown as {

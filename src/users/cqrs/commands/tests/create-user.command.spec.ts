@@ -47,7 +47,7 @@ describe('CreateUserHandler', () => {
 		)
 	})
 
-	it('hashes the password, creates user and wallet in one transaction', async () => {
+	it('faz hash da senha e cria usuário e carteira na mesma transação', async () => {
 		const dto = Object.assign(new CreateUserDto(), {
 			name: 'Ada Lovelace',
 			email: 'ada@example.com',
@@ -85,7 +85,7 @@ describe('CreateUserHandler', () => {
 		})
 	})
 
-	it('maps unique email violations to ConflictException', async () => {
+	it('mapeia violação de e-mail único para ConflictException', async () => {
 		const dto = Object.assign(new CreateUserDto(), {
 			name: 'Ada Lovelace',
 			email: 'ada@example.com',

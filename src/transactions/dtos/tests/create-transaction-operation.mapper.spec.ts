@@ -4,7 +4,7 @@ import { CreateTransactionOperation } from '../create-transaction.dto.js'
 import { toLedgerOperation } from '../create-transaction-operation.mapper.js'
 
 describe('toLedgerOperation', () => {
-	it('maps API actions to ledger events', () => {
+	it('mapeia ações da API para eventos do ledger', () => {
 		expect(toLedgerOperation(CreateTransactionOperation.Deposit)).toBe(
 			TransactionOperation.Deposited,
 		)

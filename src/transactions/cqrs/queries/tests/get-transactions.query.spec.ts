@@ -45,7 +45,7 @@ describe('GetTransactionsHandler', () => {
 		})
 	}
 
-	it('lists transactions for the user wallet without cursor', async () => {
+	it('lista transações da carteira do usuário sem cursor', async () => {
 		const rows = [makeTransaction('tx-3'), makeTransaction('tx-2')]
 		transactions.listByWalletId.mockResolvedValue(rows)
 
@@ -68,7 +68,7 @@ describe('GetTransactionsHandler', () => {
 		})
 	})
 
-	it('applies cursor and returns nextCursor when there is another page', async () => {
+	it('aplica cursor e retorna nextCursor quando há outra página', async () => {
 		const rows = [
 			makeTransaction('tx-3'),
 			makeTransaction('tx-2'),
@@ -93,7 +93,7 @@ describe('GetTransactionsHandler', () => {
 		expect(result.nextCursor).toBe('tx-2')
 	})
 
-	it('returns nextCursor null when there are no more items', async () => {
+	it('retorna nextCursor null quando não há mais itens', async () => {
 		transactions.listByWalletId.mockResolvedValue([makeTransaction('tx-1')])
 
 		const params = Object.assign(new GetTransactionsQueryDto(), { limit: 2 })
@@ -105,7 +105,7 @@ describe('GetTransactionsHandler', () => {
 		expect(result.nextCursor).toBeNull()
 	})
 
-	it('throws NotFoundException when the wallet does not exist', async () => {
+	it('lança NotFoundException quando a carteira não existe', async () => {
 		wallets.findIdByUserId.mockResolvedValue(null)
 
 		const params = Object.assign(new GetTransactionsQueryDto(), { limit: 20 })
@@ -115,7 +115,7 @@ describe('GetTransactionsHandler', () => {
 		expect(transactions.listByWalletId).not.toHaveBeenCalled()
 	})
 
-	it('passes limit to the repository', async () => {
+	it('repassa o limit ao repositório', async () => {
 		transactions.listByWalletId.mockResolvedValue([])
 
 		const params = Object.assign(new GetTransactionsQueryDto(), { limit: 5 })

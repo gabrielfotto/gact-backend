@@ -35,7 +35,7 @@ describe('SignInHandler', () => {
 		})
 	}
 
-	it('issues an access token for valid credentials', async () => {
+	it('emite access token para credenciais válidas', async () => {
 		users.findByEmailWithPasswordHash.mockResolvedValue({
 			id: 'user-1',
 			email: 'ada@example.com',
@@ -61,7 +61,7 @@ describe('SignInHandler', () => {
 		expect(tokens.issue).toHaveBeenCalledWith('user-1', { method: 'password' })
 	})
 
-	it('verifies against a missing user and rejects', async () => {
+	it('verifica senha mesmo sem usuário e rejeita', async () => {
 		users.findByEmailWithPasswordHash.mockResolvedValue(null)
 		passwordHasher.verify.mockResolvedValue(false)
 
@@ -75,7 +75,7 @@ describe('SignInHandler', () => {
 		expect(tokens.issue).not.toHaveBeenCalled()
 	})
 
-	it('rejects an invalid password after verify', async () => {
+	it('rejeita senha inválida após verify', async () => {
 		users.findByEmailWithPasswordHash.mockResolvedValue({
 			id: 'user-1',
 			email: 'ada@example.com',
@@ -90,7 +90,7 @@ describe('SignInHandler', () => {
 		expect(tokens.issue).not.toHaveBeenCalled()
 	})
 
-	it('rehashes when needed', async () => {
+	it('refaz o hash quando necessário', async () => {
 		users.findByEmailWithPasswordHash.mockResolvedValue({
 			id: 'user-1',
 			email: 'ada@example.com',

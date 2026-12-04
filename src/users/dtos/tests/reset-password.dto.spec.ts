@@ -14,23 +14,23 @@ describe('ResetPasswordDto', () => {
 		return { dto, errors: await validate(dto) }
 	}
 
-	it('accepts a valid payload and normalizes email', async () => {
+	it('aceita payload válido e normaliza o e-mail', async () => {
 		const { dto, errors } = await validateDto(valid)
 		expect(errors).toHaveLength(0)
 		expect(dto.email).toBe('ada@example.com')
 	})
 
-	it('rejects a short pin', async () => {
+	it('rejeita pin curto', async () => {
 		const { errors } = await validateDto({ ...valid, pin: '123' })
 		expect(errors.some((error) => error.property === 'pin')).toBe(true)
 	})
 
-	it('rejects a non-digit pin', async () => {
+	it('rejeita pin não numérico', async () => {
 		const { errors } = await validateDto({ ...valid, pin: '12ab56' })
 		expect(errors.some((error) => error.property === 'pin')).toBe(true)
 	})
 
-	it('rejects a weak password', async () => {
+	it('rejeita senha fraca', async () => {
 		const { errors } = await validateDto({ ...valid, password: 'short' })
 		expect(errors.some((error) => error.property === 'password')).toBe(true)
 	})
