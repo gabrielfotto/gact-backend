@@ -1,46 +1,34 @@
 /**
- * Compara a fórmula antiga (Number + toFixed) com a implementada
- * em src/transactions/money.ts (centavos em BigInt).
+ * Compara Number (antigo) vs money.ts BigInt (novo).
  *
  * Rode: npx tsx scripts/demo-float-money-loss.ts
  */
 
-import {
-	addAmount as newAddAmount,
-	formatAmount,
-	toCents,
-} from '../src/transactions/money.js'
+import { addAmount, hasAtLeast } from '../src/transactions/money.js'
 
-/** Fórmula antiga — a que perdia centavos. */
-function oldAddAmount(balance, value) {
+function oldAdd(balance: string, value: string): string {
 	return (Number(balance) + Number(value)).toFixed(2)
 }
 
-console.log('=== 1) 0.1 + 0.2 (clássico do float) ===')
-console.log('Number: 0.1 + 0.2 =', 0.1 + 0.2)
-console.log('É igual a 0.3?', 0.1 + 0.2 === 0.3)
+console.log('\nValores pequenos — 10 depósitos de R$ 0,10\n')
+console.log('  (soma repetida: x += 0.1, não 0.1 * 10)\n')
 
-console.log('\n=== 2) Leitura já nasce errada (só Number) ===')
-const messy = '90071992547409.99'
-console.log('string :', messy)
-console.log('Number :', Number(messy))
-console.log('toFixed:', Number(messy).toFixed(2))
-console.log('Perdeu centavo na entrada?', Number(messy).toFixed(2) !== messy)
-console.log('toCents (novo):', toCents(messy).toString(), '→', formatAmount(messy))
+let floatBalance = 0
+for (let i = 0; i < 10; i++) floatBalance += 0.1
 
-console.log('\n=== 3) Depósito de R$ 0,01 — antigo vs implementado ===')
-const balance = '9007199254740992.00' // 2^53
-const deposit = '0.01'
-const oldAfter = oldAddAmount(balance, deposit)
-const newAfter = newAddAmount(balance, deposit)
+let bigIntBalance = '0.00'
+for (let i = 0; i < 10; i++) bigIntBalance = addAmount(bigIntBalance, '0.10')
 
-console.log('saldo antes              :', balance)
-console.log('depósito                 :', deposit)
-console.log('Number + toFixed (antigo):', oldAfter)
-console.log('money.ts BigInt (novo)   :', newAfter)
-console.log('Antigo perdeu o centavo?', oldAfter === balance)
-console.log('Novo creditou o centavo? ', newAfter === '9007199254740992.01')
+console.log('  Number:', floatBalance)
+console.log('          sacar 1.00?', floatBalance >= 1, '← perdeu')
+console.log('  BigInt:', bigIntBalance)
+console.log('          sacar 1.00?', hasAtLeast(bigIntBalance, '1.00'), '← ok')
 
-console.log('\n=== 4) Resumo ===')
-console.log('Perde dinheiro : oldAddAmount  → Number + toFixed(2)')
-console.log('Não perde      : addAmount     → toCents (BigInt) + fromCents')
+console.log('\nValores grandes — saldo enorme + R$ 0,01\n')
+
+const big = '9007199254740992.00'
+const expected = '9007199254740992.01'
+
+console.log('  Number:', oldAdd(big, '0.01'), '← perdeu (esperado', expected + ')')
+console.log('  BigInt:', addAmount(big, '0.01'), '← ok')
+console.log()
