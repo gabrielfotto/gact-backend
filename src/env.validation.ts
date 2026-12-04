@@ -82,6 +82,24 @@ export class EnvironmentVariables {
 	@Min(1)
 	PASSWORD_RESET_MAX_ATTEMPTS = 5
 
+	@IsOptional()
+	@Type(() => Number)
+	@IsInt()
+	@Min(1)
+	EMAIL_2FA_PIN_TTL_MS = 600_000
+
+	@IsOptional()
+	@Type(() => Number)
+	@IsInt()
+	@Min(4)
+	EMAIL_2FA_PIN_LENGTH = 6
+
+	@IsOptional()
+	@Type(() => Number)
+	@IsInt()
+	@Min(1)
+	EMAIL_2FA_MAX_ATTEMPTS = 5
+
 	/** Preenchidas por `npx @nestjs/observe link`. Só usadas com NODE_ENV=production. */
 	@IsOptional()
 	@IsString()

@@ -25,6 +25,7 @@ export class UserRepository {
 				id: true,
 				name: true,
 				email: true,
+				emailTwoFactorEnabled: true,
 				createdAt: true,
 				updatedAt: true,
 			},
@@ -46,10 +47,31 @@ export class UserRepository {
 				name: true,
 				email: true,
 				passwordHash: true,
+				emailTwoFactorEnabled: true,
 				createdAt: true,
 				updatedAt: true,
 			},
 		})
+	}
+
+	findByIdWithPasswordHash(id: string): Promise<User | null> {
+		return this.users.findOne({
+			where: { id },
+			select: {
+				id: true,
+				name: true,
+				email: true,
+				passwordHash: true,
+				emailTwoFactorEnabled: true,
+			},
+		})
+	}
+
+	async setEmailTwoFactorEnabled(
+		id: string,
+		enabled: boolean,
+	): Promise<void> {
+		await this.users.update({ id }, { emailTwoFactorEnabled: enabled })
 	}
 
 	async updatePasswordHashById(

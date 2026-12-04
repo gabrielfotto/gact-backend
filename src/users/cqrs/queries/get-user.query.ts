@@ -30,6 +30,7 @@ export class GetUserHandler implements IQueryHandler<
 			id: user.id,
 			name: user.name,
 			email: user.email,
+			emailTwoFactorEnabled: user.emailTwoFactorEnabled,
 			createdAt: user.createdAt,
 		}
 	}

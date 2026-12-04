@@ -5,12 +5,18 @@ import { Argon2PasswordHasher } from './argon2-password-hasher.js'
 import { EmailProviderModule } from '../shared/providers/email/email-provider.module.js'
 import { WalletsModule } from '../wallets/wallets.module.js'
 import {
+	ConfirmDisableEmailTwoFactorHandler,
+	ConfirmEnableEmailTwoFactorHandler,
 	CreateUserHandler,
+	DisableEmailTwoFactorHandler,
+	EnableEmailTwoFactorHandler,
 	RefreshTokenHandler,
 	RequestPasswordRecoveryHandler,
+	ResendEmailTwoFactorHandler,
 	ResetPasswordHandler,
 	RevokeTokenHandler,
 	SignInHandler,
+	VerifyEmailTwoFactorHandler,
 } from './cqrs/commands/index.js'
 import { GetUserHandler } from './cqrs/queries/index.js'
 import { JwtAuth } from './jwt-auth.provider.js'
@@ -37,6 +43,12 @@ import { UserRepository } from './users.repository.js'
 		RequestPasswordRecoveryHandler,
 		ResetPasswordHandler,
 		SignInHandler,
+		VerifyEmailTwoFactorHandler,
+		ResendEmailTwoFactorHandler,
+		EnableEmailTwoFactorHandler,
+		ConfirmEnableEmailTwoFactorHandler,
+		DisableEmailTwoFactorHandler,
+		ConfirmDisableEmailTwoFactorHandler,
 		RefreshTokenHandler,
 		RevokeTokenHandler,
 	],

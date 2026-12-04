@@ -20,6 +20,7 @@ describe('GetUserHandler', () => {
 			id: 'user-1',
 			name: 'Ada Lovelace',
 			email: 'ada@example.com',
+			emailTwoFactorEnabled: false,
 			createdAt,
 		})
 
@@ -27,6 +28,7 @@ describe('GetUserHandler', () => {
 			id: 'user-1',
 			name: 'Ada Lovelace',
 			email: 'ada@example.com',
+			emailTwoFactorEnabled: false,
 			createdAt,
 		})
 		expect(users.findById).toHaveBeenCalledWith('user-1')

@@ -16,4 +16,28 @@ export {
 	RevokeTokenCommand,
 	RevokeTokenHandler,
 } from './revoke-token.command.js'
-export { SignInCommand, SignInHandler } from './sign-in.command.js'
+export {
+	SignInCommand,
+	SignInHandler,
+	type SignInResult,
+} from './sign-in.command.js'
+export {
+	VerifyEmailTwoFactorCommand,
+	VerifyEmailTwoFactorHandler,
+} from './verify-email-two-factor.command.js'
+export {
+	ResendEmailTwoFactorCommand,
+	ResendEmailTwoFactorHandler,
+	type ResendEmailTwoFactorResult,
+} from './resend-email-two-factor.command.js'
+export {
+	ConfirmDisableEmailTwoFactorCommand,
+	ConfirmDisableEmailTwoFactorHandler,
+	ConfirmEnableEmailTwoFactorCommand,
+	ConfirmEnableEmailTwoFactorHandler,
+	DisableEmailTwoFactorCommand,
+	DisableEmailTwoFactorHandler,
+	EnableEmailTwoFactorCommand,
+	EnableEmailTwoFactorHandler,
+	type EmailTwoFactorMessage,
+} from './email-two-factor-settings.command.js'

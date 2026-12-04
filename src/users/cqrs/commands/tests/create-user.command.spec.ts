@@ -60,6 +60,7 @@ describe('CreateUserHandler', () => {
 			name: dto.name,
 			email: dto.email,
 			passwordHash: 'hashed-password',
+			emailTwoFactorEnabled: false,
 			createdAt,
 			updatedAt: createdAt,
 		} satisfies User)
@@ -81,6 +82,7 @@ describe('CreateUserHandler', () => {
 			id: 'user-1',
 			name: 'Ada Lovelace',
 			email: 'ada@example.com',
+			emailTwoFactorEnabled: false,
 			createdAt,
 		})
 	})

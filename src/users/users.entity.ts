@@ -23,6 +23,9 @@ export class User {
 	@Column({ name: 'password_hash' })
 	passwordHash: string
 
+	@Column({ name: 'email_two_factor_enabled', default: false })
+	emailTwoFactorEnabled: boolean
+
 	@OneToOne(() => Wallet, wallet => wallet.user)
 	wallet?: Relation<Wallet>
 

@@ -46,6 +46,7 @@ export class CreateUserHandler implements ICommandHandler<
 				id: user.id,
 				name: user.name,
 				email: user.email,
+				emailTwoFactorEnabled: false,
 				createdAt: user.createdAt,
 			}
 		} catch (error) {
