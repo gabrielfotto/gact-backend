@@ -17,12 +17,7 @@ import {
 	toLedgerOperation,
 	TransactionResponseDto,
 } from '../../dtos/index.js'
-import {
-	addAmount,
-	formatAmount,
-	parseAmount,
-	subtractAmount,
-} from '../../money.js'
+import { addAmount, formatAmount, subtractAmount } from '../../money.js'
 import {
 	Transaction,
 	TransactionOperation,
@@ -105,8 +100,8 @@ export class CreateTransactionHandler implements ICommandHandler<
 		value: string,
 	): Promise<Transaction> {
 		const wallet = await this.requireLockedWalletByUserId(manager, userId)
-		const amount = formatAmount(parseAmount(value))
-		const walletBalanceBefore = formatAmount(parseAmount(wallet.balance))
+		const amount = formatAmount(value)
+		const walletBalanceBefore = formatAmount(wallet.balance)
 		const walletBalanceAfter = addAmount(walletBalanceBefore, amount)
 
 		await this.wallets.updateBalance(manager, wallet.id, walletBalanceAfter)
@@ -140,13 +135,13 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		const walletModel = new WalletModel({
 			userId: wallet.userId,
-			balance: parseAmount(wallet.balance),
+			balance: wallet.balance,
 		})
-		if (!walletModel.hasEnoughBalance(parseAmount(value))) {
+		if (!walletModel.hasEnoughBalance(value)) {
 			throw new BadRequestException('Saldo insuficiente')
 		}
 
-		const walletBalanceBefore = formatAmount(parseAmount(wallet.balance))
+		const walletBalanceBefore = formatAmount(wallet.balance)
 		const walletBalanceAfter = subtractAmount(walletBalanceBefore, value)
 		await this.wallets.updateBalance(manager, wallet.id, walletBalanceAfter)
 
@@ -195,26 +190,24 @@ export class CreateTransactionHandler implements ICommandHandler<
 			destinationWalletLookup.id,
 		)
 
-		const amount = formatAmount(parseAmount(value))
+		const amount = formatAmount(value)
 		const senderWalletModel = new WalletModel({
 			userId: senderWallet.userId,
-			balance: parseAmount(senderWallet.balance),
+			balance: senderWallet.balance,
 		})
-		if (!senderWalletModel.hasEnoughBalance(parseAmount(amount))) {
+		if (!senderWalletModel.hasEnoughBalance(amount)) {
 			throw new BadRequestException('Saldo insuficiente')
 		}
 
 		const relatedTransactionId = await this.transactions.nextUuid(manager)
 
-		const senderWalletBalanceBefore = formatAmount(
-			parseAmount(senderWallet.balance),
-		)
+		const senderWalletBalanceBefore = formatAmount(senderWallet.balance)
 		const senderWalletBalanceAfter = subtractAmount(
 			senderWalletBalanceBefore,
 			amount,
 		)
 		const destinationWalletBalanceBefore = formatAmount(
-			parseAmount(destinationWallet.balance),
+			destinationWallet.balance,
 		)
 		const destinationWalletBalanceAfter = addAmount(
 			destinationWalletBalanceBefore,
@@ -296,9 +289,9 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		const destinationWalletModel = new WalletModel({
 			userId: destinationWallet.userId,
-			balance: parseAmount(destinationWallet.balance),
+			balance: destinationWallet.balance,
 		})
-		if (!destinationWalletModel.hasEnoughBalance(parseAmount(value))) {
+		if (!destinationWalletModel.hasEnoughBalance(value)) {
 			throw new BadRequestException(
 				'Saldo insuficiente na carteira de destino para reverter a transferência',
 			)
@@ -306,12 +299,10 @@ export class CreateTransactionHandler implements ICommandHandler<
 
 		const relatedTransactionId = await this.transactions.nextUuid(manager)
 
-		const senderWalletBalanceBefore = formatAmount(
-			parseAmount(senderWallet.balance),
-		)
+		const senderWalletBalanceBefore = formatAmount(senderWallet.balance)
 		const senderWalletBalanceAfter = addAmount(senderWalletBalanceBefore, value)
 		const destinationWalletBalanceBefore = formatAmount(
-			parseAmount(destinationWallet.balance),
+			destinationWallet.balance,
 		)
 		const destinationWalletBalanceAfter = subtractAmount(
 			destinationWalletBalanceBefore,

@@ -1,12 +1,14 @@
+import { hasAtLeast } from '../transactions/money.js'
+
 export class WalletModel {
 	userId: string
-	balance: number
+	balance: string
 
 	constructor(data: Partial<WalletModel>) {
 		Object.assign(this, data)
 	}
 
-	hasEnoughBalance(amount: number): boolean {
-		return this.balance >= amount
+	hasEnoughBalance(amount: string): boolean {
+		return hasAtLeast(this.balance, amount)
 	}
 }

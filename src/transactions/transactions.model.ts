@@ -1,4 +1,4 @@
-import { formatAmount, parseAmount } from './money.js'
+import { formatAmount } from './money.js'
 import {
 	type Transaction,
 	TransactionOperation,
@@ -47,7 +47,7 @@ export class TransactionModel {
 
 	/** Valor integral usado em estorno absoluto. */
 	get reversalValue(): string {
-		return formatAmount(parseAmount(this.value))
+		return formatAmount(this.value)
 	}
 
 	assertReversible(expectedOperation: TransactionOperation): void {

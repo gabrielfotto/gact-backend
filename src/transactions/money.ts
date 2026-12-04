@@ -1,25 +1,43 @@
-/** Parse Postgres numeric / decimal input into a finite number. */
-export function parseAmount(value: string | number): number {
-	const amount = typeof value === 'number' ? value : Number(value)
-	if (!Number.isFinite(amount)) {
+const AMOUNT_PATTERN = /^(-?)(\d+)(?:\.(\d{1,2}))?$/
+
+/** Converte um valor decimal (até 2 casas) em centavos inteiros. */
+export function toCents(value: string): bigint {
+	const match = AMOUNT_PATTERN.exec(value.trim())
+	if (!match) {
 		throw new Error(`Valor inválido: ${value}`)
 	}
-	return amount
+
+	const sign = match[1] === '-' ? -1n : 1n
+	const whole = BigInt(match[2]!)
+	const fraction = (match[3] ?? '').padEnd(2, '0')
+	return sign * (whole * 100n + BigInt(fraction))
 }
 
-/** Format an amount as numeric(18,2) string. */
-export function formatAmount(value: number): string {
-	return value.toFixed(2)
+function fromCents(cents: bigint): string {
+	const negative = cents < 0n
+	const absolute = negative ? -cents : cents
+	const whole = absolute / 100n
+	const fraction = (absolute % 100n).toString().padStart(2, '0')
+	return `${negative ? '-' : ''}${whole.toString()}.${fraction}`
+}
+
+/** Formata um valor como string numeric(18,2). */
+export function formatAmount(value: string): string {
+	return fromCents(toCents(value))
 }
 
 export function addAmount(balance: string, value: string): string {
-	return formatAmount(parseAmount(balance) + parseAmount(value))
+	return fromCents(toCents(balance) + toCents(value))
 }
 
 export function subtractAmount(balance: string, value: string): string {
-	return formatAmount(parseAmount(balance) - parseAmount(value))
+	return fromCents(toCents(balance) - toCents(value))
 }
 
 export function amountsEqual(a: string, b: string): boolean {
-	return formatAmount(parseAmount(a)) === formatAmount(parseAmount(b))
+	return toCents(a) === toCents(b)
+}
+
+export function hasAtLeast(balance: string, amount: string): boolean {
+	return toCents(balance) >= toCents(amount)
 }
