@@ -1,0 +1,195 @@
+# Stack Docker Swarm / Portainer — Postgres 18 + PgBouncer (multi-database)
+#
+# Keycloak e outras apps ficam noutras stacks; ligam ao PgBouncer pela rede data.
+#
+# Uso:
+#   - Apps: `tool-pgbouncer:5432` na rede `data`, com POSTGRES_DB = nome da base
+#     (ex.: gact, ottodev_identity). O PgBouncer usa wildcard `*` e encaminha
+#     o nome pedido pelo cliente para o Postgres.
+#   - Clientes (pgAdmin/psql): podem usar o PgBouncer (porta publicada) ou
+#     `tool-postgres:5432` na rede `data` (sem porta no host).
+#
+# Pré-requisitos:
+#   - Rede: docker network create --driver overlay --internal --attachable data
+#   - Volume: docker volume create tool_postgres_data
+#
+# Utilizador: ottodev (texto plano). Base bootstrap: ottodev (POSTGRES_DB).
+# Bases extras (criadas no arranque se não existirem) — lista no command do
+# serviço tool-postgres (EXTRA_DATABASES).
+#
+# Secrets externos (uma linha cada, sem newline extra):
+#   tool_postgres_password — password do utilizador ottodev
+#
+# Configs externos:
+#   tool_pgbouncer_settings — ficheiro estilo shell (KEY=valor por linha):
+#       POOL_MODE=session
+#       AUTH_TYPE=scram-sha-256
+#       MAX_CLIENT_CONN=100
+#       DEFAULT_POOL_SIZE=20
+#       LISTEN_ADDR=0.0.0.0
+#       LISTEN_PORT=5432
+#       IGNORE_STARTUP_PARAMETERS=extra_float_digits,options
+#
+# Porta publicada do PgBouncer: o Compose não lê Docker Config em `published:`;
+# usa env da stack no Portainer (POSTGRES_PORT) ou altera `published:` abaixo.
+
+version: '3.8'
+
+services:
+  tool-postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ottodev
+      POSTGRES_PASSWORD_FILE: /run/secrets/tool_postgres_password
+      POSTGRES_DB: ottodev
+    secrets:
+      - tool_postgres_password
+    volumes:
+      - tool_postgres_data:/var/lib/postgresql
+    networks:
+      - data
+    entrypoint: ['/bin/bash', '-ec']
+    command:
+      - |
+        # Bases além de `ottodev` (bootstrap). Acrescente nomes aqui.
+        EXTRA_DATABASES="gact"
+
+        docker-entrypoint.sh postgres &
+        pid=$$!
+        for _ in $$(seq 1 60); do
+          pg_isready -U ottodev -d ottodev && break
+          sleep 1
+        done
+        pg_isready -U ottodev -d ottodev
+
+        ensure_db() {
+          db="$$1"
+          case "$$db" in ''|\#*) return 0 ;; esac
+          exists="$$(psql -U ottodev -d ottodev -Atqc "SELECT 1 FROM pg_database WHERE datname = '$${db}'")"
+          if [ "$$exists" != "1" ]; then
+            echo "Creating database $${db}"
+            psql -U ottodev -d ottodev -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$${db}\" OWNER ottodev"
+          else
+            echo "Database $${db} already exists"
+          fi
+        }
+
+        ensure_db ottodev
+        for db in $$EXTRA_DATABASES; do
+          ensure_db "$$db"
+        done
+
+        wait "$$pid"
+    # healthcheck:
+    #   test: ['CMD-SHELL', 'pg_isready -U ottodev -d ottodev']
+    #   interval: 5s
+    #   timeout: 5s
+    #   retries: 5
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        order: stop-first
+        failure_action: rollback
+        delay: 10s
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+      placement:
+        constraints:
+          - node.hostname == worker-001
+      resources:
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+        limits:
+          cpus: '2'
+          memory: 2G
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: 5
+
+  tool-pgbouncer:
+    image: edoburu/pgbouncer:v1.25.1-p0
+    secrets:
+      - tool_postgres_password
+    configs:
+      - source: tool_pgbouncer_settings
+        target: /run/configs/tool_pgbouncer_settings
+    entrypoint: ['/bin/sh', '-ec']
+    command:
+      - |
+        set -a
+        [ -f /run/configs/tool_pgbouncer_settings ] && . /run/configs/tool_pgbouncer_settings
+        set +a
+
+        export DB_USER=ottodev
+        export DB_PASSWORD="$$(tr -d '\n' </run/secrets/tool_postgres_password)"
+        # Wildcard: o cliente escolhe a base (gact, ottodev, ottodev_identity, …)
+        export DB_NAME='*'
+        export DB_HOST=tool-postgres
+
+        exec /entrypoint.sh /usr/bin/pgbouncer /etc/pgbouncer/pgbouncer.ini
+    ports:
+      - target: 5432
+        published: 5432
+        protocol: tcp
+        mode: ingress
+    networks:
+      - data
+    # healthcheck:
+    #   test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432 -U ottodev -d ottodev']
+    #   interval: 5s
+    #   timeout: 5s
+    #   retries: 5
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        delay: 10s
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+      resources:
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+        limits:
+          cpus: '1'
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: 5
+
+networks:
+  data:
+    external: true
+    name: data
+
+volumes:
+  tool_postgres_data:
+    external: true
+
+configs:
+  tool_pgbouncer_settings:
+    external: true
+
+secrets:
+  tool_postgres_password:
+    external: true
