@@ -8,12 +8,26 @@ describe('JwtAuth', () => {
 	const registry = {
 		registerProvider: vi.fn(),
 	}
+	const authCookies = {
+		accessCookieName: 'gact_access_token',
+	}
+	const options = {
+		accessToken: {
+			key: 'change-me-to-a-long-random-secret-key!!',
+			ttl: '15m',
+		},
+	}
 
 	let provider: JwtAuth
 
 	beforeEach(() => {
 		vi.clearAllMocks()
-		provider = new JwtAuth(users as never, registry as never)
+		provider = new JwtAuth(
+			users as never,
+			authCookies as never,
+			registry as never,
+			options as never,
+		)
 	})
 
 	it('se registra no authentication registry', () => {
@@ -51,5 +65,24 @@ describe('JwtAuth', () => {
 			).validate({}),
 		).resolves.toBeNull()
 		expect(users.findById).not.toHaveBeenCalled()
+	})
+
+	it('ignora request sem cookie de access', async () => {
+		const context = {
+			switchToHttp: () => ({
+				getRequest: () => ({ headers: {} }),
+			}),
+			getType: () => 'http',
+			getArgs: () => [],
+			getArgByIndex: () => undefined,
+			switchToRpc: () => ({}),
+			switchToWs: () => ({}),
+			getClass: () => undefined,
+			getHandler: () => undefined,
+		}
+
+		await expect(
+			provider.authenticate(context as never),
+		).resolves.toBeNull()
 	})
 })

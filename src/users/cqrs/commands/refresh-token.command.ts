@@ -5,10 +5,9 @@ import {
 	type TokenPair,
 } from '@nestjs/authentication'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
-import { RefreshTokenDto } from '../../dtos/refresh-token.dto.js'
 
 export class RefreshTokenCommand {
-	constructor(public readonly data: RefreshTokenDto) {}
+	constructor(public readonly refreshToken: string) {}
 }
 
 @CommandHandler(RefreshTokenCommand)
@@ -23,7 +22,7 @@ export class RefreshTokenHandler implements ICommandHandler<
 	async execute(command: RefreshTokenCommand): Promise<TokenPair> {
 		this.logger.log('Refreshing access token')
 		try {
-			const tokens = await this.tokens.refresh(command.data.refreshToken)
+			const tokens = await this.tokens.refresh(command.refreshToken)
 			this.logger.log('Access token refreshed')
 			return tokens
 		} catch (error) {

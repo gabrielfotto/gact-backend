@@ -1,7 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common'
 import { RefreshTokenError } from '@nestjs/authentication'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { RefreshTokenDto } from '../../../dtos/refresh-token.dto.js'
 import {
 	RefreshTokenCommand,
 	RefreshTokenHandler,
@@ -26,24 +25,18 @@ describe('RefreshTokenHandler', () => {
 			expiresIn: 900,
 		}
 		tokens.refresh.mockResolvedValue(pair)
-		const dto = Object.assign(new RefreshTokenDto(), {
-			refreshToken: 'old-refresh',
-		})
 
 		await expect(
-			handler.execute(new RefreshTokenCommand(dto)),
+			handler.execute(new RefreshTokenCommand('old-refresh')),
 		).resolves.toEqual(pair)
 		expect(tokens.refresh).toHaveBeenCalledWith('old-refresh')
 	})
 
 	it('mapeia RefreshTokenError para UnauthorizedException', async () => {
 		tokens.refresh.mockRejectedValue(new RefreshTokenError('invalid'))
-		const dto = Object.assign(new RefreshTokenDto(), {
-			refreshToken: 'bad-token',
-		})
 
 		await expect(
-			handler.execute(new RefreshTokenCommand(dto)),
+			handler.execute(new RefreshTokenCommand('bad-token')),
 		).rejects.toBeInstanceOf(UnauthorizedException)
 	})
 })

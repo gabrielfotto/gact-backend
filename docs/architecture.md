@@ -16,10 +16,12 @@ Fluxo HTTP: controller → `CommandBus` / `QueryBus` → handler → repositóri
 
 ## Autenticação
 
-- Access JWT + refresh rotativo (`@nestjs/authentication`).
-- Guard global: rotas sem `@Public()` exigem Bearer válido.
+- Access JWT + refresh rotativo (`@nestjs/authentication` `TokenService`).
+- Transporte: cookies **httpOnly** (`gact_access_token` / `gact_refresh_token`; em prod `__Host-gact_*`); o JSON de login/refresh devolve só `{ expiresIn }`.
+- Guard global: rotas sem `@Public()` leem o access no cookie (Bearer não autentica).
 - Hash de senha: **Argon2id** (`Argon2PasswordHasher`), não o scrypt padrão do pacote.
-- `POST /users/token/refresh` e `revoke` são `@Public()` de propósito: o access pode ter expirado; a credencial é o **refresh token no body**, não o Bearer.
+- `POST /users/token/refresh` e `revoke` são `@Public()`: o access pode ter expirado; a credencial é o **refresh no cookie**.
+- CORS com `credentials: true`; mutações com `Origin` fora da allowlist recebem 403.
 
 ## Transações
 

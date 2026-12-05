@@ -1,7 +1,7 @@
 {
 	"info": {
 		"name": "Users",
-		"description": "Cadastro, autenticação JWT (access + refresh), consulta e recuperação de senha de usuários.",
+		"description": "Cadastro e autenticação por cookies httpOnly (gact_access_token + gact_refresh_token). Use o cookie jar do Postman.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -11,14 +11,6 @@
 		},
 		{
 			"key": "userId",
-			"value": ""
-		},
-		{
-			"key": "accessToken",
-			"value": ""
-		},
-		{
-			"key": "refreshToken",
 			"value": ""
 		}
 	],
@@ -42,25 +34,7 @@
 		},
 		{
 			"name": "Sign in",
-			"event": [
-				{
-					"listen": "test",
-					"script": {
-						"type": "text/javascript",
-						"exec": [
-							"if (pm.response.code === 200) {",
-							"  const body = pm.response.json();",
-							"  if (body.accessToken) {",
-							"    pm.collectionVariables.set('accessToken', body.accessToken);",
-							"  }",
-							"  if (body.refreshToken) {",
-							"    pm.collectionVariables.set('refreshToken', body.refreshToken);",
-							"  }",
-							"}"
-						]
-					}
-				}
-			],
+			"event": [],
 			"request": {
 				"method": "POST",
 				"header": [
@@ -73,86 +47,45 @@
 					"mode": "raw",
 					"raw": "{\n  \"email\": \"ada@example.com\",\n  \"password\": \"SecurePass1!\"\n}"
 				},
-				"url": "{{baseUrl}}/users/sign-in"
+				"url": "{{baseUrl}}/users/sign-in",
+				"description": "Grava cookies httpOnly. Body: { expiresIn }."
 			}
 		},
 		{
 			"name": "Refresh token",
-			"event": [
-				{
-					"listen": "test",
-					"script": {
-						"type": "text/javascript",
-						"exec": [
-							"if (pm.response.code === 200) {",
-							"  const body = pm.response.json();",
-							"  if (body.accessToken) {",
-							"    pm.collectionVariables.set('accessToken', body.accessToken);",
-							"  }",
-							"  if (body.refreshToken) {",
-							"    pm.collectionVariables.set('refreshToken', body.refreshToken);",
-							"  }",
-							"}"
-						]
-					}
-				}
-			],
+			"event": [],
 			"request": {
 				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
-				},
-				"url": "{{baseUrl}}/users/token/refresh"
+				"header": [],
+				"url": "{{baseUrl}}/users/token/refresh",
+				"description": "Usa o cookie de refresh; devolve { expiresIn } e novos Set-Cookie."
 			}
 		},
 		{
 			"name": "Revoke token",
 			"request": {
 				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
-				},
-				"url": "{{baseUrl}}/users/token/revoke"
+				"header": [],
+				"url": "{{baseUrl}}/users/token/revoke",
+				"description": "Revoga o refresh do cookie e limpa os cookies."
 			}
 		},
 		{
 			"name": "Get me",
 			"request": {
 				"method": "GET",
-				"header": [
-					{
-						"key": "Authorization",
-						"value": "Bearer {{accessToken}}"
-					}
-				],
-				"url": "{{baseUrl}}/users/me"
+				"header": [],
+				"url": "{{baseUrl}}/users/me",
+				"description": "Autenticado pelo cookie de access (cookie jar)."
 			}
 		},
 		{
 			"name": "Get user by id",
 			"request": {
 				"method": "GET",
-				"header": [
-					{
-						"key": "Authorization",
-						"value": "Bearer {{accessToken}}"
-					}
-				],
-				"url": "{{baseUrl}}/users/{{userId}}"
+				"header": [],
+				"url": "{{baseUrl}}/users/{{userId}}",
+				"description": "Autenticado pelo cookie de access (cookie jar)."
 			}
 		},
 		{

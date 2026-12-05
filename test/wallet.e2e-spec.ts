@@ -14,11 +14,6 @@ type UserBody = {
 	passwordHash?: string
 }
 
-type TokenPair = {
-	accessToken: string
-	refreshToken: string
-}
-
 type TransactionBody = {
 	id: string
 	operation: string
@@ -26,6 +21,8 @@ type TransactionBody = {
 	walletBalanceBefore: string
 	walletBalanceAfter: string
 }
+
+type Agent = ReturnType<typeof request.agent>
 
 describe('Carteira (e2e)', () => {
 	let app: INestApplication
@@ -55,16 +52,23 @@ describe('Carteira (e2e)', () => {
 		return response.body as UserBody
 	}
 
-	async function signIn(email: string): Promise<TokenPair> {
-		const response = await request(http)
+	async function signIn(email: string): Promise<Agent> {
+		const agent = request.agent(http)
+		const response = await agent
 			.post('/users/sign-in')
 			.send({ email, password: PASSWORD })
 			.expect(200)
-		return response.body as TokenPair
-	}
 
-	function auth(tokens: TokenPair) {
-		return { Authorization: `Bearer ${tokens.accessToken}` }
+		expect(response.body).toEqual({
+			expiresIn: expect.any(Number),
+		})
+		expect(response.body).not.toHaveProperty('accessToken')
+		expect(response.body).not.toHaveProperty('refreshToken')
+		const setCookie = response.headers['set-cookie']
+		expect(setCookie).toEqual(
+			expect.arrayContaining([expect.stringMatching(/HttpOnly/i)]),
+		)
+		return agent
 	}
 
 	async function addressOf(userId: string): Promise<string> {
@@ -77,11 +81,8 @@ describe('Carteira (e2e)', () => {
 		return rows[0]!.addressId
 	}
 
-	async function latestBalance(tokens: TokenPair): Promise<string> {
-		const response = await request(http)
-			.get('/transactions')
-			.set(auth(tokens))
-			.expect(200)
+	async function latestBalance(agent: Agent): Promise<string> {
+		const response = await agent.get('/transactions').expect(200)
 		const body = response.body as { items: TransactionBody[] }
 		return body.items[0]!.walletBalanceAfter
 	}
@@ -140,14 +141,9 @@ describe('Carteira (e2e)', () => {
 			.send({ email: 'ada@example.com', password: 'WrongPass1!' })
 			.expect(401)
 
-		const tokens = await signIn('ada@example.com')
-		expect(tokens.accessToken).toEqual(expect.any(String))
-		expect(tokens.refreshToken).toEqual(expect.any(String))
+		const agent = await signIn('ada@example.com')
 
-		const wallet = await request(http)
-			.get('/wallets/me')
-			.set(auth(tokens))
-			.expect(200)
+		const wallet = await agent.get('/wallets/me').expect(200)
 		expect(wallet.body).toMatchObject({
 			userId: user.id,
 			balance: '0.00',
@@ -155,10 +151,7 @@ describe('Carteira (e2e)', () => {
 		})
 		expect((wallet.body as { addressId: string }).addressId).toHaveLength(8)
 
-		const me = await request(http)
-			.get('/users/me')
-			.set(auth(tokens))
-			.expect(200)
+		const me = await agent.get('/users/me').expect(200)
 		expect(me.body).toMatchObject({ id: user.id, email: 'ada@example.com' })
 	})
 
@@ -171,11 +164,10 @@ describe('Carteira (e2e)', () => {
 
 	it('deposita e rejeita value inválido', async () => {
 		await signUp('ada@example.com')
-		const tokens = await signIn('ada@example.com')
+		const agent = await signIn('ada@example.com')
 
-		const deposited = await request(http)
+		const deposited = await agent
 			.post('/transactions')
-			.set(auth(tokens))
 			.send({ operation: 'deposit', value: '100.00' })
 			.expect(201)
 		expect(deposited.body).toMatchObject({
@@ -185,36 +177,29 @@ describe('Carteira (e2e)', () => {
 			walletBalanceAfter: '100.00',
 		})
 
-		await request(http)
+		await agent
 			.post('/transactions')
-			.set(auth(tokens))
 			.send({ operation: 'deposit', value: '0' })
 			.expect(400)
 
-		await request(http)
-			.post('/transactions')
-			.set(auth(tokens))
-			.send({ operation: 'deposit' })
-			.expect(400)
+		await agent.post('/transactions').send({ operation: 'deposit' }).expect(400)
 	})
 
 	it('transfere entre carteiras e recusa saldo insuficiente, autotransferência e destino inexistente', async () => {
 		const sender = await signUp('ada@example.com', 'Ada')
 		const receiver = await signUp('grace@example.com', 'Grace')
-		const senderTokens = await signIn('ada@example.com')
-		const receiverTokens = await signIn('grace@example.com')
+		const senderAgent = await signIn('ada@example.com')
+		const receiverAgent = await signIn('grace@example.com')
 		const destinationAddressId = await addressOf(receiver.id)
 		const senderAddressId = await addressOf(sender.id)
 
-		await request(http)
+		await senderAgent
 			.post('/transactions')
-			.set(auth(senderTokens))
 			.send({ operation: 'deposit', value: '100.00' })
 			.expect(201)
 
-		const transfer = await request(http)
+		const transfer = await senderAgent
 			.post('/transactions')
-			.set(auth(senderTokens))
 			.send({
 				operation: 'transfer',
 				value: '25.50',
@@ -227,31 +212,26 @@ describe('Carteira (e2e)', () => {
 			walletBalanceAfter: '74.50',
 		})
 
-		const received = await request(http)
-			.get('/transactions')
-			.set(auth(receiverTokens))
-			.expect(200)
+		const received = await receiverAgent.get('/transactions').expect(200)
 		expect(received.body.items[0]).toMatchObject({
 			operation: 'transfer_received',
 			value: '25.50',
 			walletBalanceAfter: '25.50',
 		})
 
-		await request(http)
+		await senderAgent
 			.post('/transactions')
-			.set(auth(senderTokens))
 			.send({
 				operation: 'transfer',
 				value: '1000.00',
 				destinationAddressId,
 			})
 			.expect(400)
-		expect(await latestBalance(senderTokens)).toBe('74.50')
-		expect(await latestBalance(receiverTokens)).toBe('25.50')
+		expect(await latestBalance(senderAgent)).toBe('74.50')
+		expect(await latestBalance(receiverAgent)).toBe('25.50')
 
-		await request(http)
+		await senderAgent
 			.post('/transactions')
-			.set(auth(senderTokens))
 			.send({
 				operation: 'transfer',
 				value: '1.00',
@@ -259,9 +239,8 @@ describe('Carteira (e2e)', () => {
 			})
 			.expect(400)
 
-		await request(http)
+		await senderAgent
 			.post('/transactions')
-			.set(auth(senderTokens))
 			.send({
 				operation: 'transfer',
 				value: '1.00',
@@ -272,17 +251,15 @@ describe('Carteira (e2e)', () => {
 
 	it('estorna depósito uma única vez', async () => {
 		await signUp('ada@example.com')
-		const tokens = await signIn('ada@example.com')
+		const agent = await signIn('ada@example.com')
 
-		const deposited = await request(http)
+		const deposited = await agent
 			.post('/transactions')
-			.set(auth(tokens))
 			.send({ operation: 'deposit', value: '100.00' })
 			.expect(201)
 
-		const reversed = await request(http)
+		const reversed = await agent
 			.post('/transactions')
-			.set(auth(tokens))
 			.send({
 				operation: 'reverse_deposit',
 				originalTransactionId: deposited.body.id,
@@ -295,9 +272,8 @@ describe('Carteira (e2e)', () => {
 			walletBalanceAfter: '0.00',
 		})
 
-		await request(http)
+		await agent
 			.post('/transactions')
-			.set(auth(tokens))
 			.send({
 				operation: 'reverse_deposit',
 				originalTransactionId: deposited.body.id,
@@ -308,18 +284,16 @@ describe('Carteira (e2e)', () => {
 	it('estorna transferência nas duas carteiras', async () => {
 		const receiver = await signUp('grace@example.com', 'Grace')
 		await signUp('ada@example.com', 'Ada')
-		const senderTokens = await signIn('ada@example.com')
-		const receiverTokens = await signIn('grace@example.com')
+		const senderAgent = await signIn('ada@example.com')
+		const receiverAgent = await signIn('grace@example.com')
 
-		await request(http)
+		await senderAgent
 			.post('/transactions')
-			.set(auth(senderTokens))
 			.send({ operation: 'deposit', value: '100.00' })
 			.expect(201)
 
-		const transfer = await request(http)
+		const transfer = await senderAgent
 			.post('/transactions')
-			.set(auth(senderTokens))
 			.send({
 				operation: 'transfer',
 				value: '25.50',
@@ -327,9 +301,8 @@ describe('Carteira (e2e)', () => {
 			})
 			.expect(201)
 
-		const reversed = await request(http)
+		const reversed = await senderAgent
 			.post('/transactions')
-			.set(auth(senderTokens))
 			.send({
 				operation: 'reverse_transfer',
 				originalTransactionId: transfer.body.id,
@@ -340,38 +313,34 @@ describe('Carteira (e2e)', () => {
 			value: '25.50',
 			walletBalanceAfter: '100.00',
 		})
-		expect(await latestBalance(receiverTokens)).toBe('0.00')
+		expect(await latestBalance(receiverAgent)).toBe('0.00')
 	})
 
 	it('pagina transações por cursor', async () => {
 		await signUp('ada@example.com')
-		const tokens = await signIn('ada@example.com')
+		const agent = await signIn('ada@example.com')
 
-		const first = await request(http)
+		const first = await agent
 			.post('/transactions')
-			.set(auth(tokens))
 			.send({ operation: 'deposit', value: '10.00' })
 			.expect(201)
-		const second = await request(http)
+		const second = await agent
 			.post('/transactions')
-			.set(auth(tokens))
 			.send({ operation: 'deposit', value: '20.00' })
 			.expect(201)
 
-		const page = await request(http)
+		const page = await agent
 			.get('/transactions')
 			.query({ limit: 1 })
-			.set(auth(tokens))
 			.expect(200)
 
 		expect(page.body.items).toHaveLength(1)
 		expect(page.body.items[0].id).toBe(second.body.id)
 		expect(page.body.nextCursor).toBe(second.body.id)
 
-		const next = await request(http)
+		const next = await agent
 			.get('/transactions')
 			.query({ limit: 1, cursor: page.body.nextCursor })
-			.set(auth(tokens))
 			.expect(200)
 
 		expect(next.body.items).toHaveLength(1)

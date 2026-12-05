@@ -56,21 +56,22 @@ docker compose exec postgres psql -U postgres -c 'CREATE DATABASE gact_test;'
 
 ## API (mapa)
 
-Rotas públicas não exigem Bearer. As demais usam `Authorization: Bearer <accessToken>`.
+Rotas públicas não exigem sessão. As demais exigem cookies httpOnly (`gact_access_token` / `gact_refresh_token`; em prod `__Host-gact_*`) enviados com `credentials: 'include'`.
 
 | Método | Rota | Auth | Descrição |
 | --- | --- | --- | --- |
 | `POST` | `/users` | pública | Cadastro (+ cria carteira) |
-| `POST` | `/users/sign-in` | pública | Login (access + refresh) |
-| `POST` | `/users/token/refresh` | pública | Renova tokens (refresh no body) |
-| `POST` | `/users/token/revoke` | pública | Revoga refresh (logout) |
+| `POST` | `/users/sign-in` | pública | Login (Set-Cookie + `{ expiresIn }`, ou challenge 2FA) |
+| `POST` | `/users/sign-in/email-pin` | pública | Confirma PIN 2FA e grava cookies |
+| `POST` | `/users/token/refresh` | pública | Renova tokens (refresh no cookie) |
+| `POST` | `/users/token/revoke` | pública | Revoga refresh e limpa cookies (logout) |
 | `POST` | `/users/password-recovery` | pública | Solicita PIN por e-mail |
 | `POST` | `/users/password-reset` | pública | Redefine senha com PIN |
-| `GET` | `/users/me` | Bearer | Usuário autenticado |
-| `GET` | `/users/:id` | Bearer | Busca usuário |
-| `GET` | `/wallets/me` | Bearer | Carteira (saldo + `addressId`) |
-| `GET` | `/transactions` | Bearer | Lista paginada |
-| `POST` | `/transactions` | Bearer | Cria operação (`deposit`, `transfer`, `reverse_deposit`, `reverse_transfer`) |
+| `GET` | `/users/me` | cookie | Usuário autenticado |
+| `GET` | `/users/:id` | cookie | Busca usuário |
+| `GET` | `/wallets/me` | cookie | Carteira (saldo + `addressId`) |
+| `GET` | `/transactions` | cookie | Lista paginada |
+| `POST` | `/transactions` | cookie | Cria operação (`deposit`, `transfer`, `reverse_deposit`, `reverse_transfer`) |
 
 Coleções Postman em `src/users/` e módulos relacionados, quando existirem.
 

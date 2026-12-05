@@ -1,17 +1,13 @@
 {
 	"info": {
 		"name": "Wallets",
-		"description": "Carteira do usuário autenticado (saldo e addressId para receber transferências).",
+		"description": "Carteira do usuário autenticado (saldo e addressId para receber transferências). Auth via cookie jar após Sign in na collection Users.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
 		{
 			"key": "baseUrl",
 			"value": "http://localhost:3000"
-		},
-		{
-			"key": "accessToken",
-			"value": ""
 		}
 	],
 	"item": [
@@ -19,12 +15,7 @@
 			"name": "Get my wallet",
 			"request": {
 				"method": "GET",
-				"header": [
-					{
-						"key": "Authorization",
-						"value": "Bearer {{accessToken}}"
-					}
-				],
+				"header": [],
 				"url": "{{baseUrl}}/wallets/me",
 				"description": "Retorna id, balance, addressId e userId da carteira do usuário autenticado."
 			}

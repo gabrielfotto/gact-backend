@@ -6,10 +6,14 @@ import {
 	Param,
 	ParseUUIDPipe,
 	Post,
+	Req,
+	Res,
+	UnauthorizedException,
 } from '@nestjs/common'
 import { CommandBus, QueryBus } from '@nestjs/cqrs'
 import { CurrentUser, Public, type TokenPair } from '@nestjs/authentication'
 import { Throttle } from '@nestjs/throttler'
+import type { Request, Response } from 'express'
 import {
 	ConfirmDisableEmailTwoFactorCommand,
 	ConfirmEnableEmailTwoFactorCommand,
@@ -33,22 +37,26 @@ import {
 	ConfirmEmailTwoFactorDto,
 	ConfirmPasswordDto,
 	CreateUserDto,
-	RefreshTokenDto,
 	RequestPasswordRecoveryDto,
 	ResendEmailTwoFactorDto,
 	ResetPasswordDto,
-	RevokeTokenDto,
 	SignInDto,
 	UserResponseDto,
 	VerifyEmailTwoFactorDto,
 } from './dtos/index.js'
+import { AuthCookies } from './auth-cookies.js'
 import { User } from './users.entity.js'
+
+type SessionResponse = {
+	expiresIn: number
+}
 
 @Controller('users')
 export class UsersController {
 	constructor(
 		private readonly commandBus: CommandBus,
 		private readonly queryBus: QueryBus,
+		private readonly authCookies: AuthCookies,
 	) {}
 
 	@Public()
@@ -62,16 +70,31 @@ export class UsersController {
 	@Throttle({ default: { limit: 10, ttl: 60_000 } })
 	@Post('sign-in')
 	@HttpCode(200)
-	signIn(@Body() body: SignInDto): Promise<SignInResult> {
-		return this.commandBus.execute(new SignInCommand(body))
+	async signIn(
+		@Body() body: SignInDto,
+		@Res({ passthrough: true }) res: Response,
+	): Promise<SignInResult | SessionResponse> {
+		const result: SignInResult = await this.commandBus.execute(
+			new SignInCommand(body),
+		)
+		if ('accessToken' in result) {
+			return this.issueSession(res, result)
+		}
+		return result
 	}
 
 	@Public()
 	@Throttle({ default: { limit: 10, ttl: 60_000 } })
 	@Post('sign-in/email-pin')
 	@HttpCode(200)
-	verifyEmailPin(@Body() body: VerifyEmailTwoFactorDto): Promise<TokenPair> {
-		return this.commandBus.execute(new VerifyEmailTwoFactorCommand(body))
+	async verifyEmailPin(
+		@Body() body: VerifyEmailTwoFactorDto,
+		@Res({ passthrough: true }) res: Response,
+	): Promise<SessionResponse> {
+		const tokens: TokenPair = await this.commandBus.execute(
+			new VerifyEmailTwoFactorCommand(body),
+		)
+		return this.issueSession(res, tokens)
 	}
 
 	@Public()
@@ -87,15 +110,36 @@ export class UsersController {
 	@Public()
 	@Post('token/refresh')
 	@HttpCode(200)
-	refresh(@Body() body: RefreshTokenDto): Promise<TokenPair> {
-		return this.commandBus.execute(new RefreshTokenCommand(body))
+	async refresh(
+		@Req() req: Request,
+		@Res({ passthrough: true }) res: Response,
+	): Promise<SessionResponse> {
+		const refreshToken = this.authCookies.readRefresh(req)
+		if (!refreshToken) {
+			this.authCookies.clear(res)
+			throw new UnauthorizedException('Refresh token inválido ou expirado')
+		}
+		try {
+			const tokens: TokenPair = await this.commandBus.execute(
+				new RefreshTokenCommand(refreshToken),
+			)
+			return this.issueSession(res, tokens)
+		} catch (error) {
+			this.authCookies.clear(res)
+			throw error
+		}
 	}
 
 	@Public()
 	@Post('token/revoke')
 	@HttpCode(204)
-	revoke(@Body() body: RevokeTokenDto): Promise<void> {
-		return this.commandBus.execute(new RevokeTokenCommand(body))
+	async revoke(
+		@Req() req: Request,
+		@Res({ passthrough: true }) res: Response,
+	): Promise<void> {
+		const refreshToken = this.authCookies.readRefresh(req)
+		await this.commandBus.execute(new RevokeTokenCommand(refreshToken))
+		this.authCookies.clear(res)
 	}
 
 	@Public()
@@ -176,5 +220,10 @@ export class UsersController {
 	@Get(':id')
 	findOne(@Param('id', ParseUUIDPipe) id: string): Promise<UserResponseDto> {
 		return this.queryBus.execute(new GetUserQuery(id))
+	}
+
+	private issueSession(res: Response, tokens: TokenPair): SessionResponse {
+		this.authCookies.setTokens(res, tokens)
+		return { expiresIn: tokens.expiresIn }
 	}
 }

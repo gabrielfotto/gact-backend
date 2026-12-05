@@ -1,17 +1,13 @@
 {
 	"info": {
 		"name": "Transactions",
-		"description": "Criação e listagem paginada (cursor) de lançamentos na wallet do usuário autenticado.",
+		"description": "Criação e listagem paginada (cursor) de lançamentos na wallet do usuário autenticado. Auth via cookie jar após Sign in na collection Users.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
 		{
 			"key": "baseUrl",
 			"value": "http://localhost:3000"
-		},
-		{
-			"key": "accessToken",
-			"value": ""
 		},
 		{
 			"key": "destinationAddressId",
@@ -51,16 +47,15 @@
 			],
 			"request": {
 				"method": "GET",
-				"header": [
-					{
-						"key": "Authorization",
-						"value": "Bearer {{accessToken}}"
-					}
-				],
+				"header": [],
 				"url": {
 					"raw": "{{baseUrl}}/transactions?limit=20",
-					"host": ["{{baseUrl}}"],
-					"path": ["transactions"],
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"transactions"
+					],
 					"query": [
 						{
 							"key": "limit",
@@ -75,16 +70,15 @@
 			"name": "List transactions (next page)",
 			"request": {
 				"method": "GET",
-				"header": [
-					{
-						"key": "Authorization",
-						"value": "Bearer {{accessToken}}"
-					}
-				],
+				"header": [],
 				"url": {
 					"raw": "{{baseUrl}}/transactions?limit=20&cursor={{transactionsCursor}}",
-					"host": ["{{baseUrl}}"],
-					"path": ["transactions"],
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"transactions"
+					],
 					"query": [
 						{
 							"key": "limit",
@@ -121,10 +115,6 @@
 				"method": "POST",
 				"header": [
 					{
-						"key": "Authorization",
-						"value": "Bearer {{accessToken}}"
-					},
-					{
 						"key": "Content-Type",
 						"value": "application/json"
 					}
@@ -142,10 +132,6 @@
 			"request": {
 				"method": "POST",
 				"header": [
-					{
-						"key": "Authorization",
-						"value": "Bearer {{accessToken}}"
-					},
 					{
 						"key": "Content-Type",
 						"value": "application/json"
@@ -181,10 +167,6 @@
 				"method": "POST",
 				"header": [
 					{
-						"key": "Authorization",
-						"value": "Bearer {{accessToken}}"
-					},
-					{
 						"key": "Content-Type",
 						"value": "application/json"
 					}
@@ -202,10 +184,6 @@
 			"request": {
 				"method": "POST",
 				"header": [
-					{
-						"key": "Authorization",
-						"value": "Bearer {{accessToken}}"
-					},
 					{
 						"key": "Content-Type",
 						"value": "application/json"

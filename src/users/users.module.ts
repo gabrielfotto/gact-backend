@@ -19,6 +19,7 @@ import {
 	VerifyEmailTwoFactorHandler,
 } from './cqrs/commands/index.js'
 import { GetUserHandler } from './cqrs/queries/index.js'
+import { AuthCookies } from './auth-cookies.js'
 import { JwtAuth } from './jwt-auth.provider.js'
 import { UsersController } from './users.controller.js'
 import { User } from './users.entity.js'
@@ -36,6 +37,7 @@ import { UserRepository } from './users.repository.js'
 			provide: PasswordHasher,
 			useFactory: () => new Argon2PasswordHasher(),
 		},
+		AuthCookies,
 		JwtAuth,
 		UserRepository,
 		CreateUserHandler,
