@@ -23,12 +23,12 @@
 # Configs externos:
 #   tool_pgbouncer_settings — ficheiro estilo shell (KEY=valor por linha):
 #       POOL_MODE=session
-#       AUTH_TYPE=scram-sha-256
 #       MAX_CLIENT_CONN=100
 #       DEFAULT_POOL_SIZE=20
 #       LISTEN_ADDR=0.0.0.0
 #       LISTEN_PORT=5432
 #       IGNORE_STARTUP_PARAMETERS=extra_float_digits,options
+#     (AUTH_TYPE é forçado a `plain` no command — userlist com senha em claro.)
 #
 # Porta publicada do PgBouncer: o Compose não lê Docker Config em `published:`;
 # usa env da stack no Portainer (POSTGRES_PORT) ou altera `published:` abaixo.
@@ -126,17 +126,51 @@ services:
     entrypoint: ['/bin/sh', '-ec']
     command:
       - |
+        # Carrega POOL_MODE, AUTH_TYPE, etc. (sem DB_* do entrypoint edoburu)
         set -a
         [ -f /run/configs/tool_pgbouncer_settings ] && . /run/configs/tool_pgbouncer_settings
         set +a
 
-        export DB_USER=ottodev
-        export DB_PASSWORD="$$(tr -d '\n' </run/secrets/tool_postgres_password)"
-        # Wildcard: o cliente escolhe a base (gact, ottodev, ottodev_identity, …)
-        export DB_NAME='*'
-        export DB_HOST=tool-postgres
+        DB_USER=ottodev
+        DB_PASSWORD="$$(tr -d '\n' </run/secrets/tool_postgres_password)"
+        DB_HOST=tool-postgres
+        # userlist com senha em claro → auth_type plain (scram no settings exigiria verifier SCRAM)
+        AUTH_TYPE=plain
+        POOL_MODE="$${POOL_MODE:-session}"
+        LISTEN_ADDR="$${LISTEN_ADDR:-0.0.0.0}"
+        LISTEN_PORT="$${LISTEN_PORT:-5432}"
+        MAX_CLIENT_CONN="$${MAX_CLIENT_CONN:-100}"
+        DEFAULT_POOL_SIZE="$${DEFAULT_POOL_SIZE:-20}"
+        IGNORE_STARTUP_PARAMETERS="$${IGNORE_STARTUP_PARAMETERS:-extra_float_digits,options}"
 
-        exec /entrypoint.sh /usr/bin/pgbouncer /etc/pgbouncer/pgbouncer.ini
+        if [ -z "$$DB_PASSWORD" ]; then
+          echo "tool_postgres_password vazio" >&2
+          exit 1
+        fi
+
+        # Auth só via userlist (sem auth_user/auth_query → evita "no such user")
+        printf '"%s" "%s"\n' "$$DB_USER" "$$DB_PASSWORD" > /etc/pgbouncer/userlist.txt
+
+        cat > /etc/pgbouncer/pgbouncer.ini <<EOF
+        [databases]
+        * = host=$${DB_HOST} port=5432
+
+        [pgbouncer]
+        listen_addr = $${LISTEN_ADDR}
+        listen_port = $${LISTEN_PORT}
+        auth_type = $${AUTH_TYPE}
+        auth_file = /etc/pgbouncer/userlist.txt
+        pool_mode = $${POOL_MODE}
+        max_client_conn = $${MAX_CLIENT_CONN}
+        default_pool_size = $${DEFAULT_POOL_SIZE}
+        ignore_startup_parameters = $${IGNORE_STARTUP_PARAMETERS}
+        admin_users = $${DB_USER}
+        EOF
+
+        sed -i 's/^[[:space:]]*//' /etc/pgbouncer/pgbouncer.ini
+        cat /etc/pgbouncer/pgbouncer.ini
+
+        exec /usr/bin/pgbouncer /etc/pgbouncer/pgbouncer.ini
     ports:
       - target: 5432
         published: 5432
