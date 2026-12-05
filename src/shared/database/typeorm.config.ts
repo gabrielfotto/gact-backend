@@ -1,6 +1,7 @@
 import path from 'node:path'
 import type { DataSourceOptions } from 'typeorm'
 import { Transaction } from '../../transactions/transactions.entity.js'
+import { RefreshTokenEntity } from '../../users/refresh-token.entity.js'
 import { User } from '../../users/users.entity.js'
 import { Wallet } from '../../wallets/wallets.entity.js'
 
@@ -22,7 +23,7 @@ export function buildTypeOrmOptions(env: PostgresEnv): DataSourceOptions {
 		password: env.password,
 		database: env.database,
 		synchronize: false,
-		entities: [User, Wallet, Transaction],
+		entities: [User, Wallet, Transaction, RefreshTokenEntity],
 		migrations: [path.join(import.meta.dirname, 'migrations', '*.{ts,js}')],
 		migrationsRun: true,
 	}

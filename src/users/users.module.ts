@@ -21,13 +21,15 @@ import {
 import { GetUserHandler } from './cqrs/queries/index.js'
 import { AuthCookies } from './auth-cookies.js'
 import { JwtAuth } from './jwt-auth.provider.js'
+import { RefreshTokenEntity } from './refresh-token.entity.js'
+import { TypeOrmRefreshTokenStore } from './typeorm-refresh-token.store.js'
 import { UsersController } from './users.controller.js'
 import { User } from './users.entity.js'
 import { UserRepository } from './users.repository.js'
 
 @Module({
 	imports: [
-		TypeOrmModule.forFeature([User]),
+		TypeOrmModule.forFeature([User, RefreshTokenEntity]),
 		WalletsModule,
 		EmailProviderModule,
 	],
@@ -39,6 +41,7 @@ import { UserRepository } from './users.repository.js'
 		},
 		AuthCookies,
 		JwtAuth,
+		TypeOrmRefreshTokenStore,
 		UserRepository,
 		CreateUserHandler,
 		GetUserHandler,
