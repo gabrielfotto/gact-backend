@@ -2,8 +2,11 @@
 #
 # Nome da stack no Portainer: app_gact_api
 #
-# Imagem (Docker Hub / registry):
-#   ottodev/gact-backend
+# Imagem (GitHub Container Registry):
+#   ghcr.io/gabrielfotto/gact-backend
+#
+# Variáveis da stack (Portainer > Environment variables):
+#   APP_GACT_API_IMAGE_TAG — tag fixa (ex.: sha); default latest
 #
 # Uso:
 #   - Público: https://gact-api.ottodev.me → Traefik (`gateway`) → app-gact-api:3000
@@ -12,6 +15,7 @@
 #
 # Pré-requisitos:
 #   - Redes overlay: gateway, data
+#   - Registry ghcr.io autenticado no Portainer (Settings > Registries)
 #   - Secrets externos (uma linha, sem newline extra):
 #       secret                         env
 #       tool_postgres_password         POSTGRES_PASSWORD
@@ -37,7 +41,7 @@ x-boot-command: &boot-command |
 
 services:
   app-gact-api:
-    image: ottodev/gact-backend:latest
+    image: ghcr.io/gabrielfotto/gact-backend:${APP_GACT_API_IMAGE_TAG:-latest}
     environment:
       NODE_ENV: production
       TZ: America/Sao_Paulo
