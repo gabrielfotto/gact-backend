@@ -100,7 +100,6 @@ services:
       replicas: 1
       labels:
         - traefik.enable=true
-        - traefik.docker.network=gateway
         - traefik.swarm.network=gateway
         - 'traefik.http.routers.app-gact-api.rule=Host(`gact-api.ottodev.me`)'
         - traefik.http.routers.app-gact-api.entrypoints=websecure
