@@ -17,13 +17,13 @@
 #   - Redes overlay: gateway, data
 #   - Registry ghcr.io autenticado no Portainer (Settings > Registries)
 #   - Secrets externos (uma linha, sem newline extra):
-#       secret                         env
-#       tool_postgres_password         POSTGRES_PASSWORD
-#       gact_access_token_key          ACCESS_TOKEN_KEY
-#       gact_aws_ses_access_key_id     AWS_SES_ACCESS_KEY_ID
-#       gact_aws_ses_secret_access_key AWS_SES_SECRET_ACCESS_KEY
-#       gact_observe_app_key           OBSERVE_APP_KEY
-#       gact_observe_app_secret        OBSERVE_APP_SECRET
+#       secret                                env
+#       tool_postgres_password                POSTGRES_PASSWORD
+#       app_gact_access_token_key             ACCESS_TOKEN_KEY
+#       app_ottodev_aws_ses_access_key_id     AWS_SES_ACCESS_KEY_ID
+#       app_ottodev_aws_ses_secret_access_key AWS_SES_SECRET_ACCESS_KEY
+#       app_ottodev_observe_app_key           OBSERVE_APP_KEY
+#       app_ottodev_observe_app_secret        OBSERVE_APP_SECRET
 #
 # Healthcheck: HTTP na porta 3000 (qualquer resposta = processo no ar).
 # A imagem Alpine base não traz curl — o probe usa Node.
@@ -32,11 +32,11 @@ version: '3.8'
 
 x-boot-command: &boot-command |
   export POSTGRES_PASSWORD="$$(tr -d '\n' </run/secrets/tool_postgres_password)"
-  export ACCESS_TOKEN_KEY="$$(tr -d '\n' </run/secrets/gact_access_token_key)"
-  export AWS_SES_ACCESS_KEY_ID="$$(tr -d '\n' </run/secrets/gact_aws_ses_access_key_id)"
-  export AWS_SES_SECRET_ACCESS_KEY="$$(tr -d '\n' </run/secrets/gact_aws_ses_secret_access_key)"
-  export OBSERVE_APP_KEY="$$(tr -d '\n' </run/secrets/gact_observe_app_key)"
-  export OBSERVE_APP_SECRET="$$(tr -d '\n' </run/secrets/gact_observe_app_secret)"
+  export ACCESS_TOKEN_KEY="$$(tr -d '\n' </run/secrets/app_gact_access_token_key)"
+  export AWS_SES_ACCESS_KEY_ID="$$(tr -d '\n' </run/secrets/app_ottodev_aws_ses_access_key_id)"
+  export AWS_SES_SECRET_ACCESS_KEY="$$(tr -d '\n' </run/secrets/app_ottodev_aws_ses_secret_access_key)"
+  export OBSERVE_APP_KEY="$$(tr -d '\n' </run/secrets/app_ottodev_observe_app_key)"
+  export OBSERVE_APP_SECRET="$$(tr -d '\n' </run/secrets/app_ottodev_observe_app_secret)"
   exec node main.js
 
 services:
@@ -49,7 +49,7 @@ services:
 
       POSTGRES_HOST: tool-pgbouncer
       POSTGRES_PORT: '5432'
-      POSTGRES_USER: gact
+      POSTGRES_USER: ottodev
       POSTGRES_DB: gact
 
       ACCESS_TOKEN_TTL: 15m
@@ -57,7 +57,7 @@ services:
       REFRESH_TOKEN_ABSOLUTE_TTL: 90d
 
       AWS_REGION: us-east-1
-      SES_FROM_EMAIL: noreply@ottodev.me
+      SES_FROM_EMAIL: gabrielf.otto@gmail.com
 
       PASSWORD_RESET_PIN_TTL_MS: '600000'
       PASSWORD_RESET_PIN_LENGTH: '6'
@@ -71,11 +71,11 @@ services:
       - *boot-command
     secrets:
       - tool_postgres_password
-      - gact_access_token_key
-      - gact_aws_ses_access_key_id
-      - gact_aws_ses_secret_access_key
-      - gact_observe_app_key
-      - gact_observe_app_secret
+      - app_gact_access_token_key
+      - app_ottodev_aws_ses_access_key_id
+      - app_ottodev_aws_ses_secret_access_key
+      - app_ottodev_observe_app_key
+      - app_ottodev_observe_app_secret
     networks:
       - gateway
       - data
@@ -133,15 +133,15 @@ services:
 secrets:
   tool_postgres_password:
     external: true
-  gact_access_token_key:
+  app_gact_access_token_key:
     external: true
-  gact_aws_ses_access_key_id:
+  app_ottodev_aws_ses_access_key_id:
     external: true
-  gact_aws_ses_secret_access_key:
+  app_ottodev_aws_ses_secret_access_key:
     external: true
-  gact_observe_app_key:
+  app_ottodev_observe_app_key:
     external: true
-  gact_observe_app_secret:
+  app_ottodev_observe_app_secret:
     external: true
 
 networks:
