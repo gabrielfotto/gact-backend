@@ -11,13 +11,10 @@ export function configureApp(app: INestApplication): void {
 	app.enableCors({
 		origin: corsOriginDelegate(nodeEnv),
 		credentials: true,
-		allowedHeaders: [
-			'Content-Type',
-			'traceparent',
-			'tracestate',
-		],
+		allowedHeaders: ['Content-Type', 'traceparent', 'tracestate'],
 	})
 
+	// Verifica se a origem da requisição é permitida (só no caso de SameSite=None)
 	app.use(originCheckMiddleware(nodeEnv))
 
 	app.useGlobalPipes(

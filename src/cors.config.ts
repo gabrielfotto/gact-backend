@@ -1,7 +1,6 @@
 export const PRODUCTION_CORS_ORIGIN = 'https://gact.ottodev.me'
 
-const LOCALHOST_ORIGIN =
-	/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
+const LOCALHOST_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
 
 export function isCorsOriginAllowed(
 	nodeEnv: 'development' | 'production' | 'test',
