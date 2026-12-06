@@ -14,7 +14,7 @@ export function configureApp(app: INestApplication): void {
 		allowedHeaders: ['Content-Type', 'traceparent', 'tracestate'],
 	})
 
-	// Verifica se a origem da requisição é permitida (só no caso de SameSite=None)
+	// Defesa em profundidade anti-CSRF (mesmo com SameSite=Strict no cookie).
 	app.use(originCheckMiddleware(nodeEnv))
 
 	app.useGlobalPipes(

@@ -17,11 +17,11 @@ Fluxo HTTP: controller → `CommandBus` / `QueryBus` → handler → repositóri
 ## Autenticação
 
 - Access JWT + refresh rotativo (`@nestjs/authentication` `TokenService`).
-- Transporte: cookies **httpOnly** (`gact_access_token` / `gact_refresh_token`; em prod `__Host-gact_*`); o JSON de login/refresh devolve só `{ expiresIn }`.
+- Transporte: cookies **httpOnly** (`gact_access_token` / `gact_refresh_token`; em prod `__Host-gact_*` + `SameSite=Strict` + `Secure`); o JSON de login/refresh devolve só `{ expiresIn }`. Em dev/test: `SameSite=Lax` sem `Secure`/`__Host-`.
 - Guard global: rotas sem `@Public()` leem o access no cookie (Bearer não autentica).
 - Hash de senha: **Argon2id** (`Argon2PasswordHasher`), não o scrypt padrão do pacote.
 - `POST /users/token/refresh` e `revoke` são `@Public()`: o access pode ter expirado; a credencial é o **refresh no cookie**.
-- CORS com `credentials: true`; mutações com `Origin` fora da allowlist recebem 403.
+- CORS com `credentials: true`; mutações com `Origin` fora da allowlist recebem 403 (defesa em profundidade junto do Strict).
 - Público em produção: `https://gact.ottodev.me/api` (mesmo host do front; Traefik `PathPrefix` + `StripPrefix`).
 
 ## Transações
