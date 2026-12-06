@@ -1,3 +1,5 @@
+// Para verificar se a origem da requisição é permitida (evitar CSRF)
+
 import type { NextFunction, Request, Response } from 'express'
 import { isCorsOriginAllowed } from '../../cors.config.js'
 

@@ -38,9 +38,7 @@ export class TypeOrmRefreshTokenStore implements RefreshTokenStore {
 		return this.dataSource.manager
 	}
 
-	async getRefreshToken(
-		id: string,
-	): Promise<RefreshTokenRecord | undefined> {
+	async getRefreshToken(id: string): Promise<RefreshTokenRecord | undefined> {
 		const row = await this.manager.findOneBy(RefreshTokenEntity, { id })
 		if (!row) {
 			return undefined
