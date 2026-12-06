@@ -1,8 +1,10 @@
 # Entidades do domínio
 
-Visão geral das entidades de negócio e de como elas se relacionam. Decisões de arquitetura (auth, locks, dinheiro, segurança): [architecture.md](architecture.md).
+Visão geral das entidades de negócio e de como elas se relacionam. Decisões de arquitetura (auth, CQRS, locks, dinheiro, segurança): [architecture.md](architecture.md).
 
 Valores monetários (`balance`, `value`, saldos before/after) são `numeric(18, 2)` no Postgres e `string` na aplicação; a aritmética usa centavos em `BigInt` (`src/transactions/money.ts`).
+
+O histórico em `Transaction` é um **ledger append-only** (eventos imutáveis + saldo materializado em `Wallet`). Não é Event Sourcing completo: não há replay de stream nem projections assíncronas — ver [architecture.md](architecture.md#cqrs-e-o-ledger).
 
 ```mermaid
 erDiagram
@@ -14,6 +16,7 @@ erDiagram
     string name
     string email UK
     string password_hash
+    boolean email_two_factor_enabled
   }
 
   Wallet {
@@ -43,14 +46,15 @@ erDiagram
 
 Dados de acesso e identificação do usuário.
 
-| Campo          | Tipo          | Descrição                       |
-| -------------- | ------------- | ------------------------------- |
-| `id`           | `uuid`        | Identificador (`uuidv7()`)      |
-| `name`         | `string`      | Nome                            |
-| `email`        | `string`      | E-mail único                    |
-| `passwordHash` | `string`      | Hash da senha (`password_hash`) |
-| `createdAt`    | `timestamptz` | Criação                         |
-| `updatedAt`    | `timestamptz` | Última atualização              |
+| Campo                   | Tipo          | Descrição                                      |
+| ----------------------- | ------------- | ---------------------------------------------- |
+| `id`                    | `uuid`        | Identificador (`uuidv7()`)                     |
+| `name`                  | `string`      | Nome                                           |
+| `email`                 | `string`      | E-mail único                                   |
+| `passwordHash`          | `string`      | Hash da senha (`password_hash`)                |
+| `emailTwoFactorEnabled` | `boolean`     | 2FA por e-mail ligado (`email_two_factor_enabled`) |
+| `createdAt`             | `timestamptz` | Criação                                        |
+| `updatedAt`             | `timestamptz` | Última atualização                             |
 
 **Relacionamentos**
 

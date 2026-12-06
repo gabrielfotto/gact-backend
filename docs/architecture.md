@@ -6,22 +6,27 @@ Visão das decisões de desenho da API de carteira. Modelo de dados: [entities.m
 
 | Módulo | Responsabilidade |
 | --- | --- |
-| `UsersModule` | Cadastro, sign-in, tokens, recuperação de senha |
+| `UsersModule` | Cadastro, sign-in, tokens, recuperação de senha, 2FA por e-mail |
 | `WalletsModule` | Carteira 1:1 com usuário; `GET /wallets/me`; `addressId` para receber transferências |
 | `TransactionsModule` | Criação e listagem via CQRS |
 | `RateLimitModule` | Throttler global (após `AuthenticationModule`) |
-| Shared | TypeORM/migrations, filtro de exceções, e-mail SES |
+| Shared | TypeORM/migrations, filtro de exceções, e-mail SES, `CacheProviderPort` (+ `MemoryCacheAdapter`) |
 
 Fluxo HTTP: controller → `CommandBus` / `QueryBus` → handler → repositório / `EntityManager`.
+
+## CQRS e o ledger
+
+- **CQRS**: escrita e leitura em handlers separados (`CommandBus` / `QueryBus`). Facilita locks e regras de negócio nas writes sem misturar com listagens.
+- **Ledger append-only** (`transactions`): cada operação vira um evento imutável; o saldo da carteira é o estado materializado atualizado na mesma transação SQL.
+- Isso se aproxima de um log de eventos, **sem** Event Sourcing “puro” (sem replay de stream, sem projections assíncronas, sem aggregate só por eventos). Estorno = novo registro ligado ao original.
 
 ## Autenticação
 
 - Access JWT + refresh rotativo (`@nestjs/authentication` `TokenService`).
 - Transporte: cookies **httpOnly** (`gact_access_token` / `gact_refresh_token`; em prod `__Host-gact_*` + `SameSite=Strict` + `Secure`); o JSON de login/refresh devolve só `{ expiresIn }`. Em dev/test: `SameSite=Lax` sem `Secure`/`__Host-`.
 - Guard global: rotas sem `@Public()` leem o access no cookie (Bearer não autentica).
-- Hash de senha: **Argon2id** (`Argon2PasswordHasher`), não o scrypt padrão do pacote.
 - `POST /users/token/refresh` e `revoke` são `@Public()`: o access pode ter expirado; a credencial é o **refresh no cookie**.
-- CORS com `credentials: true`; mutações com `Origin` fora da allowlist recebem 403 (defesa em profundidade junto do Strict).
+- 2FA por e-mail: challenge/PIN em cache via `CacheProviderPort` (também usado na recovery de senha; adapter em memória por padrão).
 - Público em produção: `https://gact.ottodev.me/api` (mesmo host do front; Traefik `PathPrefix` + `StripPrefix`).
 
 ## Transações
@@ -54,10 +59,22 @@ Evita IEEE 754 (`Number`): em saldos grandes ou somas repetidas, float pode engo
 ## Segurança
 
 - **Senha** (cadastro e reset): mínimo 12 caracteres, com letra maiúscula, minúscula, número e caractere especial (`PASSWORD_PATTERN` em `src/users/dtos/password.constraints.ts`).
-- **Argon2id** para hash das senhas.
+- **Argon2id** (`Argon2PasswordHasher`) para hash das senhas — não o scrypt padrão do pacote de auth.
 - **Rate limit**: 100 req/min por tracker (`user:{id}` ou `ip:{ip}`); rotas públicas de auth com teto de 10/min.
-- **CORS** por `NODE_ENV`: development/test → localhost/127.0.0.1; production → `https://gact.ottodev.me`.
+- **CORS** com `credentials: true`; allowlist por `NODE_ENV` (dev/test → localhost/127.0.0.1; production → `https://gact.ottodev.me`).
+- **CSRF**: `SameSite=Strict` no cookie (prod) + mutações com `Origin` fora da allowlist recebem 403 (defesa em profundidade).
 
-## Qualidade e diferenciais
+## Docker
 
-Já no projeto: Postgres via Docker Compose, testes unitários (`npm test`), integração HTTP+Postgres (`npm run test:integration`), documentação (README + este arquivo + [entities.md](entities.md)), NestJS Observe (`src/observe.ts`, ligado só em `NODE_ENV=production`; `npx @nestjs/observe link` grava as chaves no `.env`). Detalhes de comandos no [README](../README.md).
+Postgres via Docker Compose para desenvolvimento e integração. Em produção: stack Swarm + Traefik (`infra/docker/swarm/stacks/app_backend.yaml`).
+
+## Testes
+
+- Unitários: `npm test`
+- Integração HTTP + Postgres: `npm run test:integration`
+
+Detalhes de comandos no [README](../README.md).
+
+## Observabilidade
+
+NestJS Observe (`src/observe.ts`), ligado só em `NODE_ENV=production`. `npx @nestjs/observe link` grava as chaves no `.env`.
