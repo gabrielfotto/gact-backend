@@ -22,7 +22,7 @@ export class ResetPasswordHandler implements ICommandHandler<
 	ResetPasswordCommand,
 	void
 > {
-	private readonly logger = new Logger(ResetPasswordHandler.name)
+	private readonly logger = new Logger('Redefinição de senha')
 
 	constructor(
 		private readonly users: UserRepository,
@@ -34,13 +34,13 @@ export class ResetPasswordHandler implements ICommandHandler<
 
 	async execute(command: ResetPasswordCommand): Promise<void> {
 		const { email, pin, password } = command.data
-		this.logger.log('Password reset attempt', { email })
+		this.logger.log('Tentativa de redefinição de senha', { email })
 
 		const key = passwordResetCacheKey(email)
 		const entry = await this.cache.get<PasswordResetCacheEntry>(key)
 
 		if (!entry) {
-			this.logger.warn('Password reset rejected; missing or expired code', {
+			this.logger.warn('Redefinição de senha rejeitada; código ausente ou expirado', {
 				email,
 			})
 			throw new UnauthorizedException('Código inválido ou expirado')
@@ -53,7 +53,7 @@ export class ResetPasswordHandler implements ICommandHandler<
 			const attempts = entry.attempts + 1
 			if (attempts >= maxAttempts) {
 				await this.cache.del(key)
-				this.logger.warn('Password reset rejected; max attempts reached', {
+				this.logger.warn('Redefinição de senha rejeitada; limite de tentativas atingido', {
 					email,
 					attempts,
 				})
@@ -66,7 +66,7 @@ export class ResetPasswordHandler implements ICommandHandler<
 					{ ...entry, attempts } satisfies PasswordResetCacheEntry,
 					ttlMs,
 				)
-				this.logger.warn('Password reset rejected; invalid code', {
+				this.logger.warn('Redefinição de senha rejeitada; código inválido', {
 					email,
 					attempts,
 				})
@@ -82,10 +82,10 @@ export class ResetPasswordHandler implements ICommandHandler<
 		await this.cache.del(key)
 
 		if (!affected) {
-			this.logger.warn('Password reset rejected; user not found', { email })
+			this.logger.warn('Redefinição de senha rejeitada; usuário não encontrado', { email })
 			throw new UnauthorizedException('Código inválido ou expirado')
 		}
 
-		this.logger.log('Password reset succeeded', { email })
+		this.logger.log('Senha redefinida com sucesso', { email })
 	}
 }

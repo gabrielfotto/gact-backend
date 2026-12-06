@@ -8,7 +8,7 @@ const MAX_ADDRESS_ATTEMPTS = 5
 
 @Injectable()
 export class WalletRepository {
-	private readonly logger = new Logger(WalletRepository.name)
+	private readonly logger = new Logger('Repositório de carteiras')
 
 	constructor(
 		@InjectRepository(Wallet)
@@ -81,7 +81,7 @@ export class WalletRepository {
 				)
 			} catch (error) {
 				if (isAddressUniqueViolation(error) && attempt < MAX_ADDRESS_ATTEMPTS) {
-					this.logger.warn('Wallet address collision; retrying', {
+					this.logger.warn('Colisão de endereço da carteira; tentando novamente', {
 						attempt,
 						addressId,
 					})

@@ -30,7 +30,7 @@ export class RequestPasswordRecoveryHandler implements ICommandHandler<
 	RequestPasswordRecoveryCommand,
 	RequestPasswordRecoveryResult
 > {
-	private readonly logger = new Logger(RequestPasswordRecoveryHandler.name)
+	private readonly logger = new Logger('Recuperação de senha')
 
 	constructor(
 		private readonly users: UserRepository,
@@ -47,11 +47,11 @@ export class RequestPasswordRecoveryHandler implements ICommandHandler<
 		const message =
 			'Se existir uma conta com este e-mail, um código de recuperação foi enviado.'
 		const email = command.data.email
-		this.logger.log('Password recovery requested', { email })
+		this.logger.log('Recuperação de senha solicitada', { email })
 
 		const user = await this.users.findByEmail(email)
 		if (!user) {
-			this.logger.log('Password recovery skipped; user not found', { email })
+			this.logger.log('Recuperação de senha ignorada; usuário não encontrado', { email })
 			return { message }
 		}
 
@@ -74,7 +74,7 @@ export class RequestPasswordRecoveryHandler implements ICommandHandler<
 			html: `<p>Seu código de recuperação de senha é <strong>${pin}</strong>.</p><p>Ele expira em ${expiresInMinutes} minutos.</p>`,
 		})
 
-		this.logger.log('Password recovery code sent', {
+		this.logger.log('Código de recuperação de senha enviado', {
 			userId: user.id,
 			email,
 		})

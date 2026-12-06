@@ -12,21 +12,21 @@ export class GetMyWalletHandler implements IQueryHandler<
 	GetMyWalletQuery,
 	WalletResponseDto
 > {
-	private readonly logger = new Logger(GetMyWalletHandler.name)
+	private readonly logger = new Logger('Consulta de carteira')
 
 	constructor(private readonly wallets: WalletRepository) {}
 
 	async execute(query: GetMyWalletQuery): Promise<WalletResponseDto> {
 		const { userId } = query
-		this.logger.log('Fetching wallet for user', { userId })
+		this.logger.log('Buscando carteira do usuário', { userId })
 
 		const wallet = await this.wallets.findOneByUserId(userId)
 		if (!wallet) {
-			this.logger.warn('Wallet not found', { userId })
+			this.logger.warn('Carteira não encontrada', { userId })
 			throw new NotFoundException('Carteira não encontrada')
 		}
 
-		this.logger.log('Wallet fetched', {
+		this.logger.log('Carteira obtida', {
 			userId,
 			walletId: wallet.id,
 			addressId: wallet.addressId,

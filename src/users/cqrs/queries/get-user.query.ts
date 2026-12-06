@@ -12,20 +12,20 @@ export class GetUserHandler implements IQueryHandler<
 	GetUserQuery,
 	UserResponseDto
 > {
-	private readonly logger = new Logger(GetUserHandler.name)
+	private readonly logger = new Logger('Consulta de usuário')
 
 	constructor(private readonly users: UserRepository) {}
 
 	async execute(query: GetUserQuery): Promise<UserResponseDto> {
-		this.logger.log('Fetching user', { userId: query.id })
+		this.logger.log('Buscando usuário', { userId: query.id })
 
 		const user = await this.users.findById(query.id)
 		if (!user) {
-			this.logger.warn('User not found', { userId: query.id })
+			this.logger.warn('Usuário não encontrado', { userId: query.id })
 			throw new NotFoundException('Usuário não encontrado')
 		}
 
-		this.logger.log('User fetched', { userId: user.id, email: user.email })
+		this.logger.log('Usuário obtido', { userId: user.id, email: user.email })
 		return {
 			id: user.id,
 			name: user.name,

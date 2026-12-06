@@ -11,7 +11,7 @@ export class RevokeTokenHandler implements ICommandHandler<
 	RevokeTokenCommand,
 	void
 > {
-	private readonly logger = new Logger(RevokeTokenHandler.name)
+	private readonly logger = new Logger('Revogação de token')
 
 	constructor(private readonly tokens: TokenService) {}
 
@@ -19,8 +19,8 @@ export class RevokeTokenHandler implements ICommandHandler<
 		if (!command.refreshToken) {
 			return
 		}
-		this.logger.log('Revoking refresh token')
+		this.logger.log('Revogando token de atualização')
 		await this.tokens.revoke(command.refreshToken)
-		this.logger.log('Refresh token revoke requested')
+		this.logger.log('Revogação de token de atualização solicitada')
 	}
 }

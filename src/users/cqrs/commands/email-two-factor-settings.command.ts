@@ -65,7 +65,7 @@ export class EnableEmailTwoFactorHandler implements ICommandHandler<
 	EnableEmailTwoFactorCommand,
 	EmailTwoFactorMessage
 > {
-	private readonly logger = new Logger(EnableEmailTwoFactorHandler.name)
+	private readonly logger = new Logger('Ativação de verificação em duas etapas')
 
 	constructor(
 		private readonly users: UserRepository,
@@ -98,7 +98,7 @@ export class EnableEmailTwoFactorHandler implements ICommandHandler<
 			to: user.email,
 			key: emailTwoFactorEnableKey(user.id),
 		})
-		this.logger.log('Email two-factor enable code sent', { userId: user.id })
+		this.logger.log('Código para ativar verificação em duas etapas por e-mail enviado', { userId: user.id })
 		return { message: 'Código enviado para o e-mail da conta.' }
 	}
 }
@@ -131,7 +131,7 @@ export class DisableEmailTwoFactorHandler implements ICommandHandler<
 	DisableEmailTwoFactorCommand,
 	EmailTwoFactorMessage
 > {
-	private readonly logger = new Logger(DisableEmailTwoFactorHandler.name)
+	private readonly logger = new Logger('Desativação de verificação em duas etapas')
 
 	constructor(
 		private readonly users: UserRepository,
@@ -166,7 +166,7 @@ export class DisableEmailTwoFactorHandler implements ICommandHandler<
 			to: user.email,
 			key: emailTwoFactorDisableKey(user.id),
 		})
-		this.logger.log('Email two-factor disable code sent', { userId: user.id })
+		this.logger.log('Código para desativar verificação em duas etapas por e-mail enviado', { userId: user.id })
 		return { message: 'Código enviado para o e-mail da conta.' }
 	}
 }

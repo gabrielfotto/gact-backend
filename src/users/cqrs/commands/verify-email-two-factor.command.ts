@@ -21,7 +21,7 @@ export class VerifyEmailTwoFactorHandler implements ICommandHandler<
 	VerifyEmailTwoFactorCommand,
 	TokenPair
 > {
-	private readonly logger = new Logger(VerifyEmailTwoFactorHandler.name)
+	private readonly logger = new Logger('Confirmação de verificação em duas etapas')
 
 	constructor(
 		@Inject(CACHE_MANAGER)
@@ -46,7 +46,7 @@ export class VerifyEmailTwoFactorHandler implements ICommandHandler<
 		)
 
 		if (!accepted || !entry?.userId) {
-			this.logger.warn('Email two-factor challenge rejected', { challengeId })
+			this.logger.warn('Desafio de verificação em duas etapas por e-mail rejeitado', { challengeId })
 			throw new UnauthorizedException('Código inválido ou expirado')
 		}
 
@@ -54,7 +54,7 @@ export class VerifyEmailTwoFactorHandler implements ICommandHandler<
 			method: 'password',
 			claims: { amr: ['pwd', 'email'] },
 		})
-		this.logger.log('Email two-factor sign-in succeeded', {
+		this.logger.log('Autenticação com verificação em duas etapas por e-mail bem-sucedida', {
 			userId: entry.userId,
 		})
 		return tokens

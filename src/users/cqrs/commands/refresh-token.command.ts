@@ -15,19 +15,19 @@ export class RefreshTokenHandler implements ICommandHandler<
 	RefreshTokenCommand,
 	TokenPair
 > {
-	private readonly logger = new Logger(RefreshTokenHandler.name)
+	private readonly logger = new Logger('Renovação de token')
 
 	constructor(private readonly tokens: TokenService) {}
 
 	async execute(command: RefreshTokenCommand): Promise<TokenPair> {
-		this.logger.log('Refreshing access token')
+		this.logger.log('Renovando token de acesso')
 		try {
 			const tokens = await this.tokens.refresh(command.refreshToken)
-			this.logger.log('Access token refreshed')
+			this.logger.log('Token de acesso renovado')
 			return tokens
 		} catch (error) {
 			if (error instanceof RefreshTokenError) {
-				this.logger.warn('Refresh token rejected')
+				this.logger.warn('Token de atualização rejeitado')
 				throw new UnauthorizedException('Refresh token inválido ou expirado')
 			}
 			throw error

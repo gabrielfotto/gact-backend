@@ -41,7 +41,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 	CreateTransactionCommand,
 	TransactionResponseDto
 > {
-	private readonly logger = new Logger(CreateTransactionHandler.name)
+	private readonly logger = new Logger('Criação de transação')
 
 	constructor(
 		@InjectDataSource()
@@ -54,7 +54,7 @@ export class CreateTransactionHandler implements ICommandHandler<
 		command: CreateTransactionCommand,
 	): Promise<TransactionResponseDto> {
 		const { userId, data } = command
-		this.logger.log('Creating transaction', {
+		this.logger.log('Criando transação', {
 			userId,
 			operation: data.operation,
 		})

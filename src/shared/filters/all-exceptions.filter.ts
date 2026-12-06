@@ -9,7 +9,7 @@ import {
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
-	private readonly logger = new Logger(AllExceptionsFilter.name)
+	private readonly logger = new Logger('Filtro de exceções')
 
 	catch(exception: unknown, host: ArgumentsHost) {
 		const res = host.switchToHttp().getResponse<{

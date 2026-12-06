@@ -33,7 +33,7 @@ export class ResendEmailTwoFactorHandler implements ICommandHandler<
 	ResendEmailTwoFactorCommand,
 	ResendEmailTwoFactorResult
 > {
-	private readonly logger = new Logger(ResendEmailTwoFactorHandler.name)
+	private readonly logger = new Logger('Reenvio de verificação em duas etapas')
 
 	constructor(
 		private readonly users: UserRepository,
@@ -74,7 +74,7 @@ export class ResendEmailTwoFactorHandler implements ICommandHandler<
 			throw error
 		}
 
-		this.logger.log('Email two-factor code resent', { userId: user.id })
+		this.logger.log('Código de verificação em duas etapas por e-mail reenviado', { userId: user.id })
 		return { message: RESEND_MESSAGE }
 	}
 }

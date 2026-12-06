@@ -21,7 +21,7 @@ export class GetTransactionsHandler implements IQueryHandler<
 	GetTransactionsQuery,
 	PaginatedTransactionsResponseDto
 > {
-	private readonly logger = new Logger(GetTransactionsHandler.name)
+	private readonly logger = new Logger('Listagem de transações')
 
 	constructor(
 		private readonly wallets: WalletRepository,
@@ -36,7 +36,7 @@ export class GetTransactionsHandler implements IQueryHandler<
 		const from = params.from ? startOfUtcDay(params.from) : undefined
 		const to = params.to ? endOfUtcDay(params.to) : undefined
 
-		this.logger.log('Listing transactions', {
+		this.logger.log('Listando transações', {
 			userId,
 			limit,
 			cursor: params.cursor,
@@ -60,7 +60,7 @@ export class GetTransactionsHandler implements IQueryHandler<
 		const items = hasNextPage ? rows.slice(0, limit) : rows
 		const nextCursor = hasNextPage ? (items.at(-1)?.id ?? null) : null
 
-		this.logger.log('Transactions listed', {
+		this.logger.log('Transações listadas', {
 			userId,
 			walletId: wallet.id,
 			count: items.length,

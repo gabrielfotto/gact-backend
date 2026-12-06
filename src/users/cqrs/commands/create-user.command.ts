@@ -18,7 +18,7 @@ export class CreateUserHandler implements ICommandHandler<
 	CreateUserCommand,
 	UserResponseDto
 > {
-	private readonly logger = new Logger(CreateUserHandler.name)
+	private readonly logger = new Logger('Cadastro de usuário')
 
 	constructor(
 		@InjectDataSource()
@@ -30,7 +30,7 @@ export class CreateUserHandler implements ICommandHandler<
 
 	async execute(command: CreateUserCommand): Promise<UserResponseDto> {
 		const { name, email, password } = command.data
-		this.logger.log('Creating user', { email })
+		this.logger.log('Criando usuário', { email })
 
 		const passwordHash = await this.passwordHasher.hash(password)
 
@@ -38,7 +38,7 @@ export class CreateUserHandler implements ICommandHandler<
 			const user = await this.dataSource.transaction(manager =>
 				this.createUserWithWallet(manager, { name, email, passwordHash }),
 			)
-			this.logger.log('User and wallet created', {
+			this.logger.log('Usuário e carteira criados', {
 				userId: user.id,
 				email: user.email,
 			})
@@ -51,7 +51,7 @@ export class CreateUserHandler implements ICommandHandler<
 			}
 		} catch (error) {
 			if (isUniqueViolation(error) && !isAddressUniqueViolation(error)) {
-				this.logger.warn('User creation conflict', { email })
+				this.logger.warn('Conflito na criação de usuário', { email })
 				throw new ConflictException('E-mail já cadastrado')
 			}
 			throw error

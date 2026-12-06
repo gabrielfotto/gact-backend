@@ -39,7 +39,7 @@ export class SignInHandler implements ICommandHandler<
 	SignInCommand,
 	SignInResult
 > {
-	private readonly logger = new Logger(SignInHandler.name)
+	private readonly logger = new Logger('Autenticação')
 
 	constructor(
 		private readonly users: UserRepository,
@@ -54,7 +54,7 @@ export class SignInHandler implements ICommandHandler<
 
 	async execute(command: SignInCommand): Promise<SignInResult> {
 		const { email, password } = command.data
-		this.logger.log('Sign-in attempt', { email })
+		this.logger.log('Tentativa de autenticação', { email })
 
 		const found = await this.users.findByEmailWithPasswordHash(email)
 
@@ -63,12 +63,12 @@ export class SignInHandler implements ICommandHandler<
 			found?.passwordHash,
 		)
 		if (!valid || !found) {
-			this.logger.warn('Sign-in failed', { email })
+			this.logger.warn('Autenticação falhou', { email })
 			throw new UnauthorizedException('E-mail ou senha inválidos')
 		}
 
 		if (this.passwordHasher.needsRehash(found.passwordHash)) {
-			this.logger.log('Rehashing password', { userId: found.id })
+			this.logger.log('Regenerando hash da senha', { userId: found.id })
 			await this.users.updatePasswordHashById(
 				found.id,
 				await this.passwordHasher.hash(password),
@@ -80,7 +80,7 @@ export class SignInHandler implements ICommandHandler<
 		}
 
 		const tokens = await this.tokens.issue(found.id, { method: 'password' })
-		this.logger.log('Sign-in succeeded', { userId: found.id, email })
+		this.logger.log('Autenticação bem-sucedida', { userId: found.id, email })
 		return tokens
 	}
 
@@ -108,7 +108,7 @@ export class SignInHandler implements ICommandHandler<
 			throw error
 		}
 
-		this.logger.log('Email two-factor challenge sent', { userId, email })
+		this.logger.log('Desafio de verificação em duas etapas por e-mail enviado', { userId, email })
 		return {
 			twoFactorRequired: true,
 			challengeId,
