@@ -1,8 +1,10 @@
 import { Inject, Logger } from '@nestjs/common'
-import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { ConfigService } from '@nestjs/config'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
-import type { Cache } from 'cache-manager'
+import {
+	CACHE_PROVIDER_PORT,
+	type CacheProviderPort,
+} from '../../../shared/providers/cache/cache-provider.port.js'
 import {
 	EMAIL_PROVIDER_PORT,
 	type EmailProviderPort,
@@ -34,8 +36,8 @@ export class RequestPasswordRecoveryHandler implements ICommandHandler<
 
 	constructor(
 		private readonly users: UserRepository,
-		@Inject(CACHE_MANAGER)
-		private readonly cache: Cache,
+		@Inject(CACHE_PROVIDER_PORT)
+		private readonly cache: CacheProviderPort,
 		@Inject(EMAIL_PROVIDER_PORT)
 		private readonly email: EmailProviderPort,
 		private readonly config: ConfigService<EnvironmentVariables, true>,

@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
-import { CacheModule } from '@nestjs/cache-manager'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { AuthenticationModule } from '@nestjs/authentication'
 import { CqrsModule } from '@nestjs/cqrs'
@@ -30,9 +29,6 @@ import { TransactionsModule } from './transactions/transactions.module.js'
 				appSecret: config.get('OBSERVE_APP_SECRET', { infer: true }) ?? '',
 				serviceId: 'gact-wallet-api',
 			}),
-		}),
-		CacheModule.register({
-			isGlobal: true,
 		}),
 		AuthenticationModule.forRootAsync({
 			inject: [ConfigService],

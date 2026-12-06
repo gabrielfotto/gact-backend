@@ -1,10 +1,12 @@
 import { Inject, Logger, UnauthorizedException } from '@nestjs/common'
-import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { ConfigService } from '@nestjs/config'
 import { TokenService, type TokenPair } from '@nestjs/authentication'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
-import type { Cache } from 'cache-manager'
 import type { EnvironmentVariables } from '../../../env.validation.js'
+import {
+	CACHE_PROVIDER_PORT,
+	type CacheProviderPort,
+} from '../../../shared/providers/cache/cache-provider.port.js'
 import { VerifyEmailTwoFactorDto } from '../../dtos/email-two-factor.dto.js'
 import {
 	applyPinAttempt,
@@ -24,8 +26,8 @@ export class VerifyEmailTwoFactorHandler implements ICommandHandler<
 	private readonly logger = new Logger('Confirmação de verificação em duas etapas')
 
 	constructor(
-		@Inject(CACHE_MANAGER)
-		private readonly cache: Cache,
+		@Inject(CACHE_PROVIDER_PORT)
+		private readonly cache: CacheProviderPort,
 		private readonly tokens: TokenService,
 		private readonly config: ConfigService<EnvironmentVariables, true>,
 	) {}

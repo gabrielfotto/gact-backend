@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import type { Cache } from 'cache-manager'
+import type { CacheProviderPort } from '../shared/providers/cache/cache-provider.port.js'
 import { verifyPin } from './password-reset.cache.js'
 
 export type EmailTwoFactorCacheEntry = {
@@ -26,7 +26,7 @@ export function createChallengeId(): string {
 }
 
 export async function applyPinAttempt(
-	cache: Cache,
+	cache: CacheProviderPort,
 	key: string,
 	entry: EmailTwoFactorCacheEntry | null | undefined,
 	pin: string,

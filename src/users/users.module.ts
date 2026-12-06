@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { PasswordHasher } from '@nestjs/authentication'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { Argon2PasswordHasher } from './argon2-password-hasher.js'
+import { CacheProviderModule } from '../shared/providers/cache/cache-provider.module.js'
 import { EmailProviderModule } from '../shared/providers/email/email-provider.module.js'
 import { WalletsModule } from '../wallets/wallets.module.js'
 import {
@@ -31,6 +32,7 @@ import { UserRepository } from './users.repository.js'
 	imports: [
 		TypeOrmModule.forFeature([User, RefreshTokenEntity]),
 		WalletsModule,
+		CacheProviderModule,
 		EmailProviderModule,
 	],
 	controllers: [UsersController],

@@ -1,10 +1,12 @@
 import { Inject, Logger, UnauthorizedException } from '@nestjs/common'
-import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { ConfigService } from '@nestjs/config'
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs'
 import { PasswordHasher } from '@nestjs/authentication'
-import type { Cache } from 'cache-manager'
 import type { EnvironmentVariables } from '../../../env.validation.js'
+import {
+	CACHE_PROVIDER_PORT,
+	type CacheProviderPort,
+} from '../../../shared/providers/cache/cache-provider.port.js'
 import { ResetPasswordDto } from '../../dtos/reset-password.dto.js'
 import {
 	passwordResetCacheKey,
@@ -26,8 +28,8 @@ export class ResetPasswordHandler implements ICommandHandler<
 
 	constructor(
 		private readonly users: UserRepository,
-		@Inject(CACHE_MANAGER)
-		private readonly cache: Cache,
+		@Inject(CACHE_PROVIDER_PORT)
+		private readonly cache: CacheProviderPort,
 		private readonly passwordHasher: PasswordHasher,
 		private readonly config: ConfigService<EnvironmentVariables, true>,
 	) {}
