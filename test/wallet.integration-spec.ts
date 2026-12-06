@@ -24,7 +24,7 @@ type TransactionBody = {
 
 type Agent = ReturnType<typeof request.agent>
 
-describe('Carteira (e2e)', () => {
+describe('Carteira (integração)', () => {
 	let app: INestApplication
 	let http: App
 

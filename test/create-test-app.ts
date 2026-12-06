@@ -32,6 +32,6 @@ export async function createTestApp(): Promise<INestApplication> {
 export async function truncateDatabase(app: INestApplication): Promise<void> {
 	const dataSource = app.get(DataSource)
 	await dataSource.query(
-		'TRUNCATE TABLE "transactions", "wallets", "users" RESTART IDENTITY CASCADE',
+		'TRUNCATE TABLE "refresh_tokens", "transactions", "wallets", "users" RESTART IDENTITY CASCADE',
 	)
 }

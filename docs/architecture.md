@@ -59,4 +59,4 @@ Evita IEEE 754 (`Number`): em saldos grandes ou somas repetidas, float pode engo
 
 ## Qualidade e diferenciais
 
-Já no projeto: Postgres via Docker Compose, testes unitários (`npm test`), e2e/integração HTTP+Postgres (`npm run test:e2e`), documentação (README + este arquivo + [entities.md](entities.md)), NestJS Observe (`src/observe.ts`, ligado só em `NODE_ENV=production`; `npx @nestjs/observe link` grava as chaves no `.env`). Detalhes de comandos no [README](../README.md).
+Já no projeto: Postgres via Docker Compose, testes unitários (`npm test`), integração HTTP+Postgres (`npm run test:integration`), documentação (README + este arquivo + [entities.md](entities.md)), NestJS Observe (`src/observe.ts`, ligado só em `NODE_ENV=production`; `npx @nestjs/observe link` grava as chaves no `.env`). Detalhes de comandos no [README](../README.md).

@@ -34,7 +34,7 @@ describe('isCorsOriginAllowed', () => {
 		expect(isCorsOriginAllowed('test', PRODUCTION_CORS_ORIGIN)).toBe(false)
 	})
 
-	it('permite request sem Origin (curl, same-origin, e2e)', () => {
+	it('permite request sem Origin (curl, same-origin, integração)', () => {
 		expect(isCorsOriginAllowed('production', undefined)).toBe(true)
 		expect(isCorsOriginAllowed('development', undefined)).toBe(true)
 	})

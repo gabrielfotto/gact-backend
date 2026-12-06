@@ -8,7 +8,7 @@ Backend NestJS da conta digital GACT: cadastro/autenticação de usuários, cart
 - CQRS (`@nestjs/cqrs`)
 - Auth JWT (`@nestjs/authentication`) + hash Argon2id
 - Rate limit (`@nestjs/throttler`)
-- Testes com Vitest (unit + e2e)
+- Testes com Vitest (unitários + integração)
 - Postgres via Docker Compose
 
 ## Setup
@@ -36,7 +36,7 @@ npm run start:dev
 
 A API sobe em `http://localhost:3000` (ou `PORT` do `.env`). O Compose usa as variáveis `POSTGRES_*` do `.env` (porta padrão `5432`).
 
-Para e2e, o banco de teste é `gact_test` (ver `.env.test`). Crie o database se ainda não existir, por exemplo:
+Para integração, o banco de teste é `gact_test` (ver `.env.test`). Crie o database se ainda não existir, por exemplo:
 
 ```bash
 docker compose exec postgres psql -U postgres -c 'CREATE DATABASE gact_test;'
@@ -49,8 +49,8 @@ docker compose exec postgres psql -U postgres -c 'CREATE DATABASE gact_test;'
 | `docker compose up -d` | Postgres |
 | `npm run start:dev` | API em watch |
 | `npm run start:prod` | `node dist/main` (após `npm run build`) |
-| `npm test` | Testes unitários |
-| `npm run test:e2e` | E2e / integração HTTP + Postgres (`.env.test`) |
+| `npm test` | Testes unitários (`*.spec.ts`) |
+| `npm run test:integration` | Integração HTTP + Postgres (`*.integration-spec.ts`, `.env.test`) |
 | `npm run migration:run` | Aplica migrations |
 | `npm run format` | Prettier em `src/` e `test/` |
 
@@ -78,7 +78,7 @@ Coleções Postman em `src/users/` e módulos relacionados, quando existirem.
 ## Testes
 
 - **Unitários** (`npm test`): Vitest — commands/handlers, domain (`WalletDomain` / `TransactionDomain`), `money.ts`, DTOs, repositórios mockados, etc.
-- **E2e / integração** (`npm run test:e2e`): HTTP real + Postgres via Supertest; usa `.env.test`. O helper `test/create-test-app.ts` usa Argon2 de custo baixo e desliga o `ThrottlerGuard` para a suíte não bater no rate limit.
+- **Integração** (`npm run test:integration`): HTTP real + Postgres via Supertest (`*.integration-spec.ts`); usa `.env.test`. O helper `test/create-test-app.ts` usa Argon2 de custo baixo e desliga o `ThrottlerGuard` para a suíte não bater no rate limit. E2E de browser/sistema deployado não faz parte deste repo.
 
 ## Documentação
 
@@ -97,6 +97,6 @@ npx tsx scripts/demo-float-money-loss.ts
 | --- | --- |
 | Docker | `docker-compose.yml` — Postgres 18 Alpine |
 | Testes unitários | `npm test` |
-| Testes de integração | `npm run test:e2e` (HTTP + Postgres) |
+| Testes de integração | `npm run test:integration` (HTTP + Postgres) |
 | Documentação | Este README + `docs/architecture.md` + `docs/entities.md` |
 | Observabilidade | `@nestjs/observe` — ativo só com `NODE_ENV=production`; chaves via `npx @nestjs/observe link` |

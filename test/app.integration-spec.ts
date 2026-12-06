@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 import request from 'supertest'
 import { createTestApp, truncateDatabase } from './create-test-app.js'
 
-describe('AppController (e2e)', () => {
+describe('AppController (integração)', () => {
 	let app: INestApplication
 
 	beforeAll(async () => {

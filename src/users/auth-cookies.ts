@@ -94,7 +94,7 @@ export class AuthCookies {
 		config: ConfigService<EnvironmentVariables, true>,
 	) {
 		const nodeEnv = config.get('NODE_ENV', { infer: true })
-		// Secure + __Host- só em production (HTTPS). Em HTTP local/e2e o jar
+		// Secure + __Host- só em production (HTTPS). Em HTTP local/integração o jar
 		// do browser/supertest não reenvia cookies Secure.
 		this.secure = nodeEnv === 'production'
 		this.sameSite = nodeEnv === 'production' ? 'none' : 'lax'
