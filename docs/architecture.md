@@ -27,7 +27,7 @@ Fluxo HTTP: controller → `CommandBus` / `QueryBus` → handler → repositóri
 - Guard global: rotas sem `@Public()` leem o access no cookie (Bearer não autentica).
 - `POST /users/token/refresh` e `revoke` são `@Public()`: o access pode ter expirado; a credencial é o **refresh no cookie**.
 - 2FA por e-mail: challenge/PIN em cache via `CacheProviderPort` (também usado na recovery de senha; adapter em memória por padrão).
-- Público em produção: `https://gact.portfolio.ottodev.me/api` (mesmo host do front; Traefik `PathPrefix` + `StripPrefix`). Host legado `gact.ottodev.me` ainda aceito temporariamente.
+- Público em produção: `https://gact.portfolio.ottodev.me/api` (mesmo host do front; Traefik `PathPrefix` + `StripPrefix`).
 
 ## Transações
 
@@ -61,7 +61,7 @@ Evita IEEE 754 (`Number`): em saldos grandes ou somas repetidas, float pode engo
 - **Senha** (cadastro e reset): mínimo 12 caracteres, com letra maiúscula, minúscula, número e caractere especial (`PASSWORD_PATTERN` em `src/users/dtos/password.constraints.ts`).
 - **Argon2id** (`Argon2PasswordHasher`) para hash das senhas — não o scrypt padrão do pacote de auth.
 - **Rate limit**: 100 req/min por tracker (`user:{id}` ou `ip:{ip}`); rotas públicas de auth com teto de 10/min.
-- **CORS** com `credentials: true`; allowlist por `NODE_ENV` (dev/test → localhost/127.0.0.1; production → `https://gact.portfolio.ottodev.me`, + legado `https://gact.ottodev.me` a remover).
+- **CORS** com `credentials: true`; allowlist por `NODE_ENV` (dev/test → localhost/127.0.0.1; production → `https://gact.portfolio.ottodev.me`).
 - **CSRF**: `SameSite=Strict` no cookie (prod) + mutações com `Origin` fora da allowlist recebem 403 (defesa em profundidade).
 
 ## Docker

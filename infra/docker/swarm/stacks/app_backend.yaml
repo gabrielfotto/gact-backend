@@ -13,7 +13,6 @@
 #     (PathPrefix `/api` + StripPrefix; Nest continua sem global prefix)
 #   - Base: PgBouncer `tool-pgbouncer:5432` na rede `data`
 #   - CORS de produção libera https://gact.portfolio.ottodev.me
-#     (e temporariamente https://gact.ottodev.me — remover depois)
 #   - Prioridade Traefik > front no mesmo Host (ver app_web_app.yaml)
 #
 # Pré-requisitos:
@@ -105,8 +104,7 @@ services:
       labels:
         - traefik.enable=true
         - traefik.swarm.network=gateway
-        # TODO: remover Host(`gact.ottodev.me`) depois da migração para portfolio.*
-        - 'traefik.http.routers.app-gact-api.rule=(Host(`gact.portfolio.ottodev.me`) || Host(`gact.ottodev.me`)) && PathPrefix(`/api`)'
+        - 'traefik.http.routers.app-gact-api.rule=Host(`gact.portfolio.ottodev.me`) && PathPrefix(`/api`)'
         - traefik.http.routers.app-gact-api.priority=100
         - traefik.http.routers.app-gact-api.entrypoints=websecure
         - traefik.http.routers.app-gact-api.tls=true
