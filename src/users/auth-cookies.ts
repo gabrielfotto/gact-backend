@@ -96,7 +96,7 @@ export class AuthCookies {
 		const nodeEnv = config.get('NODE_ENV', { infer: true })
 		// Secure + __Host- só em production (HTTPS). Em HTTP local/integração o jar
 		// do browser/supertest não reenvia cookies Secure.
-		// Strict em prod: front e API no mesmo host (gact.ottodev.me); cookie não vai
+		// Strict em prod: front e API no mesmo host (gact.portfolio.ottodev.me); cookie não vai
 		// em request cross-site (mitiga CSRF clássico no browser).
 		this.secure = nodeEnv === 'production'
 		this.sameSite = nodeEnv === 'production' ? 'strict' : 'lax'

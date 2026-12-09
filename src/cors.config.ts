@@ -1,4 +1,12 @@
-export const PRODUCTION_CORS_ORIGIN = 'https://gact.ottodev.me'
+export const PRODUCTION_CORS_ORIGIN = 'https://gact.portfolio.ottodev.me'
+
+// TODO: remover LEGACY_PRODUCTION_CORS_ORIGIN depois da migração para portfolio.*
+export const LEGACY_PRODUCTION_CORS_ORIGIN = 'https://gact.ottodev.me'
+
+const PRODUCTION_CORS_ORIGINS = new Set([
+	PRODUCTION_CORS_ORIGIN,
+	LEGACY_PRODUCTION_CORS_ORIGIN, // legado — remover depois
+])
 
 const LOCALHOST_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
 
@@ -11,7 +19,7 @@ export function isCorsOriginAllowed(
 	}
 
 	if (nodeEnv === 'production') {
-		return origin === PRODUCTION_CORS_ORIGIN
+		return PRODUCTION_CORS_ORIGINS.has(origin)
 	}
 
 	return LOCALHOST_ORIGIN.test(origin)

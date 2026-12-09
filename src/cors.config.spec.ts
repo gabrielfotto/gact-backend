@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
+	LEGACY_PRODUCTION_CORS_ORIGIN,
 	PRODUCTION_CORS_ORIGIN,
 	isCorsOriginAllowed,
 } from './cors.config.js'
 
 describe('isCorsOriginAllowed', () => {
-	it('em production só permite gact.ottodev.me', () => {
+	it('em production permite gact.portfolio.ottodev.me e o host legado', () => {
 		expect(isCorsOriginAllowed('production', PRODUCTION_CORS_ORIGIN)).toBe(
 			true,
 		)
 		expect(
-			isCorsOriginAllowed('production', 'http://gact.ottodev.me'),
+			isCorsOriginAllowed('production', LEGACY_PRODUCTION_CORS_ORIGIN),
+		).toBe(true)
+		expect(
+			isCorsOriginAllowed('production', 'http://gact.portfolio.ottodev.me'),
 		).toBe(false)
 		expect(
 			isCorsOriginAllowed('production', 'http://localhost:3000'),
