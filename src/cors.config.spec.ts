@@ -10,7 +10,7 @@ describe('isCorsOriginAllowed', () => {
 			true,
 		)
 		expect(
-			isCorsOriginAllowed('production', 'https://gact.ottodev.me'),
+			isCorsOriginAllowed('production', 'https://evil.example'),
 		).toBe(false)
 		expect(
 			isCorsOriginAllowed('production', 'http://gact.portfolio.ottodev.me'),
