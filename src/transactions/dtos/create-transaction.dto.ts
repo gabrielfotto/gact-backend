@@ -13,7 +13,7 @@ export enum CreateTransactionOperation {
 	Deposit = 'deposit',
 	ReverseDeposit = 'reverse_deposit',
 	Transfer = 'transfer',
-	ReverseTransfer = 'reverse_transfer',
+	ReturnTransfer = 'return_transfer',
 }
 
 /** Positive amount with up to 2 decimal places (rejects 0 / 0.00). */
@@ -22,7 +22,7 @@ const POSITIVE_DECIMAL = /^(?:0\.(?:0[1-9]|[1-9]\d?)|[1-9]\d*(?:\.\d{1,2})?)$/
 export class CreateTransactionDto {
 	@IsEnum(CreateTransactionOperation, {
 		message:
-			'operation deve ser deposit, reverse_deposit, transfer ou reverse_transfer',
+			'operation deve ser deposit, reverse_deposit, transfer ou return_transfer',
 	})
 	operation!: CreateTransactionOperation
 
@@ -51,7 +51,7 @@ export class CreateTransactionDto {
 	@ValidateIf(
 		(dto: CreateTransactionDto) =>
 			dto.operation === CreateTransactionOperation.ReverseDeposit ||
-			dto.operation === CreateTransactionOperation.ReverseTransfer,
+			dto.operation === CreateTransactionOperation.ReturnTransfer,
 	)
 	@IsUUID('all', {
 		message: 'originalTransactionId deve ser um UUID válido',

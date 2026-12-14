@@ -54,6 +54,20 @@ describe('TransactionRepository', () => {
 		})
 	})
 
+	it('findTransferSent filtra por id relacionado e operação', async () => {
+		transactions.findOne.mockResolvedValue({ id: 'sent-1' })
+
+		await expect(
+			repository.findTransferSent(manager as never, 'pair-1'),
+		).resolves.toMatchObject({ id: 'sent-1' })
+		expect(transactions.findOne).toHaveBeenCalledWith({
+			where: {
+				relatedTransactionId: 'pair-1',
+				operation: TransactionOperation.TransferSent,
+			},
+		})
+	})
+
 	it('existsReversal verifica originalTransactionId', async () => {
 		transactions.exists.mockResolvedValue(true)
 

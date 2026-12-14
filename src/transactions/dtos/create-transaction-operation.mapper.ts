@@ -12,7 +12,7 @@ export function toLedgerOperation(
 			return TransactionOperation.DepositReversed
 		case CreateTransactionOperation.Transfer:
 			return TransactionOperation.TransferSent
-		case CreateTransactionOperation.ReverseTransfer:
-			return TransactionOperation.TransferReversed
+		case CreateTransactionOperation.ReturnTransfer:
+			return TransactionOperation.TransferReturned
 	}
 }

@@ -83,8 +83,8 @@ export class CreateTransactionHandler implements ICommandHandler<
 					data.value!,
 					data.destinationAddressId!,
 				)
-			case CreateTransactionOperation.ReverseTransfer:
-				return this.reverseTransfer(
+			case CreateTransactionOperation.ReturnTransfer:
+				return this.returnTransfer(
 					manager,
 					userId,
 					data.originalTransactionId!,
@@ -249,42 +249,45 @@ export class CreateTransactionHandler implements ICommandHandler<
 		return transferSentTransaction
 	}
 
-	private async reverseTransfer(
+	private async returnTransfer(
 		manager: EntityManager,
 		userId: string,
 		originalTransactionId: string,
 	): Promise<Transaction> {
-		const senderWalletLookup = await this.wallets.findByUserId(manager, userId)
-		if (!senderWalletLookup) {
+		const destinationWalletLookup = await this.wallets.findByUserId(
+			manager,
+			userId,
+		)
+		if (!destinationWalletLookup) {
 			throw new NotFoundException('Carteira não encontrada')
 		}
 
 		const originalTransaction = await this.requireOriginal(
 			manager,
 			originalTransactionId,
-			TransactionOperation.TransferSent,
-			senderWalletLookup.id,
+			TransactionOperation.TransferReceived,
+			destinationWalletLookup.id,
 		)
 		await this.assertNotAlreadyReversed(manager, originalTransaction.id)
 
 		const transactionDomain = TransactionDomain.fromEntity(originalTransaction)
 		const value = transactionDomain.reversalValue
 
-		const transferReceivedTransaction =
-			await this.transactions.findTransferReceived(
-				manager,
-				transactionDomain.relatedTransactionId!,
-			)
-		if (!transferReceivedTransaction) {
+		const transferSentTransaction = await this.transactions.findTransferSent(
+			manager,
+			transactionDomain.relatedTransactionId!,
+		)
+		if (!transferSentTransaction) {
 			throw new NotFoundException(
-				'Transação transfer_received relacionada não encontrada',
+				'Transação transfer_sent relacionada não encontrada',
 			)
 		}
+		await this.assertNotAlreadyReversed(manager, transferSentTransaction.id)
 
 		const [senderWallet, destinationWallet] = await this.lockWalletsOrdered(
 			manager,
-			senderWalletLookup.id,
-			transferReceivedTransaction.walletId,
+			transferSentTransaction.walletId,
+			destinationWalletLookup.id,
 		)
 
 		const destinationWalletDomain = new WalletDomain({
@@ -293,14 +296,12 @@ export class CreateTransactionHandler implements ICommandHandler<
 		})
 		if (!destinationWalletDomain.hasEnoughBalance(value)) {
 			throw new BadRequestException(
-				'Saldo insuficiente na carteira de destino para reverter a transferência',
+				'Saldo insuficiente para devolver a transferência',
 			)
 		}
 
 		const relatedTransactionId = await this.transactions.nextUuid(manager)
 
-		const senderWalletBalanceBefore = formatAmount(senderWallet.balance)
-		const senderWalletBalanceAfter = addAmount(senderWalletBalanceBefore, value)
 		const destinationWalletBalanceBefore = formatAmount(
 			destinationWallet.balance,
 		)
@@ -308,42 +309,47 @@ export class CreateTransactionHandler implements ICommandHandler<
 			destinationWalletBalanceBefore,
 			value,
 		)
+		const senderWalletBalanceBefore = formatAmount(senderWallet.balance)
+		const senderWalletBalanceAfter = addAmount(senderWalletBalanceBefore, value)
 
-		await this.wallets.updateBalance(
-			manager,
-			senderWallet.id,
-			senderWalletBalanceAfter,
-		)
 		await this.wallets.updateBalance(
 			manager,
 			destinationWallet.id,
 			destinationWalletBalanceAfter,
 		)
+		await this.wallets.updateBalance(
+			manager,
+			senderWallet.id,
+			senderWalletBalanceAfter,
+		)
 
-		const senderReversalTransaction = await this.transactions.insert(manager, {
+		const destinationReturnTransaction = await this.transactions.insert(
+			manager,
+			{
+				status: TransactionStatus.Success,
+				operation: toLedgerOperation(CreateTransactionOperation.ReturnTransfer),
+				value,
+				walletBalanceBefore: destinationWalletBalanceBefore,
+				walletBalanceAfter: destinationWalletBalanceAfter,
+				walletId: destinationWallet.id,
+				originalTransactionId: originalTransaction.id,
+				relatedTransactionId,
+			},
+		)
+
+		await this.transactions.insert(manager, {
 			status: TransactionStatus.Success,
-			operation: toLedgerOperation(CreateTransactionOperation.ReverseTransfer),
+			operation: toLedgerOperation(CreateTransactionOperation.ReturnTransfer),
 			value,
 			walletBalanceBefore: senderWalletBalanceBefore,
 			walletBalanceAfter: senderWalletBalanceAfter,
 			walletId: senderWallet.id,
-			originalTransactionId: originalTransaction.id,
+			sourceWalletId: destinationWallet.id,
+			originalTransactionId: transferSentTransaction.id,
 			relatedTransactionId,
 		})
 
-		await this.transactions.insert(manager, {
-			status: TransactionStatus.Success,
-			operation: toLedgerOperation(CreateTransactionOperation.ReverseTransfer),
-			value,
-			walletBalanceBefore: destinationWalletBalanceBefore,
-			walletBalanceAfter: destinationWalletBalanceAfter,
-			walletId: destinationWallet.id,
-			sourceWalletId: senderWallet.id,
-			originalTransactionId: transferReceivedTransaction.id,
-			relatedTransactionId,
-		})
-
-		return senderReversalTransaction
+		return destinationReturnTransaction
 	}
 
 	private async lockWalletsOrdered(

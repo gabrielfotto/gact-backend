@@ -72,23 +72,32 @@ describe('CreateTransactionDto', () => {
 		expect(await validate(dto)).toHaveLength(0)
 	})
 
-	it('aceita reverse_transfer sem value', async () => {
+	it('aceita return_transfer sem value', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
-			operation: CreateTransactionOperation.ReverseTransfer,
+			operation: CreateTransactionOperation.ReturnTransfer,
 			originalTransactionId: '019a0000-0000-7000-8000-000000000001',
 		})
 		expect(await validate(dto)).toHaveLength(0)
 	})
 
-	it('exige originalTransactionId para reverse_transfer e omite value', async () => {
+	it('exige originalTransactionId para return_transfer e omite value', async () => {
 		const dto = plainToInstance(CreateTransactionDto, {
-			operation: CreateTransactionOperation.ReverseTransfer,
+			operation: CreateTransactionOperation.ReturnTransfer,
 		})
 		const errors = await validate(dto)
 		expect(
 			errors.some(error => error.property === 'originalTransactionId'),
 		).toBe(true)
 		expect(errors.some(error => error.property === 'value')).toBe(false)
+	})
+
+	it('rejeita reverse_transfer como operação do cliente', async () => {
+		const dto = plainToInstance(CreateTransactionDto, {
+			operation: 'reverse_transfer',
+			originalTransactionId: '019a0000-0000-7000-8000-000000000001',
+		})
+		const errors = await validate(dto)
+		expect(errors.some(error => error.property === 'operation')).toBe(true)
 	})
 
 	it('rejeita transfer_received como operação do cliente', async () => {

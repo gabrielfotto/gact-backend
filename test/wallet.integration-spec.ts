@@ -281,7 +281,7 @@ describe('Carteira (integração)', () => {
 			.expect(409)
 	})
 
-	it('estorna transferência nas duas carteiras', async () => {
+	it('devolve transferência pela conta destino nas duas carteiras', async () => {
 		const receiver = await signUp('grace@example.com', 'Grace')
 		await signUp('ada@example.com', 'Ada')
 		const senderAgent = await signIn('ada@example.com')
@@ -301,19 +301,53 @@ describe('Carteira (integração)', () => {
 			})
 			.expect(201)
 
-		const reversed = await senderAgent
+		await senderAgent
 			.post('/transactions')
 			.send({
 				operation: 'reverse_transfer',
 				originalTransactionId: transfer.body.id,
 			})
-			.expect(201)
-		expect(reversed.body).toMatchObject({
-			operation: 'transfer_reversed',
+			.expect(400)
+
+		await senderAgent
+			.post('/transactions')
+			.send({
+				operation: 'return_transfer',
+				originalTransactionId: transfer.body.id,
+			})
+			.expect(400)
+
+		const received = await receiverAgent
+			.get('/transactions')
+			.query({ limit: 1 })
+			.expect(200)
+		expect(received.body.items[0]).toMatchObject({
+			operation: 'transfer_received',
 			value: '25.50',
-			walletBalanceAfter: '100.00',
 		})
+
+		const returned = await receiverAgent
+			.post('/transactions')
+			.send({
+				operation: 'return_transfer',
+				originalTransactionId: received.body.items[0].id,
+			})
+			.expect(201)
+		expect(returned.body).toMatchObject({
+			operation: 'transfer_returned',
+			value: '25.50',
+			walletBalanceAfter: '0.00',
+		})
+		expect(await latestBalance(senderAgent)).toBe('100.00')
 		expect(await latestBalance(receiverAgent)).toBe('0.00')
+
+		await receiverAgent
+			.post('/transactions')
+			.send({
+				operation: 'return_transfer',
+				originalTransactionId: received.body.items[0].id,
+			})
+			.expect(409)
 	})
 
 	it('pagina transações por cursor', async () => {

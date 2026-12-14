@@ -41,6 +41,18 @@ export class TransactionRepository {
 		})
 	}
 
+	findTransferSent(
+		manager: EntityManager,
+		relatedTransactionId: string,
+	): Promise<Transaction | null> {
+		return manager.getRepository(Transaction).findOne({
+			where: {
+				relatedTransactionId,
+				operation: TransactionOperation.TransferSent,
+			},
+		})
+	}
+
 	existsReversal(
 		manager: EntityManager,
 		originalTransactionId: string,

@@ -64,7 +64,8 @@ export class TransactionDomain {
 			)
 		}
 		if (
-			expectedOperation === TransactionOperation.TransferSent &&
+			(expectedOperation === TransactionOperation.TransferSent ||
+				expectedOperation === TransactionOperation.TransferReceived) &&
 			!this.relatedTransactionId
 		) {
 			throw new TransactionDomainError(

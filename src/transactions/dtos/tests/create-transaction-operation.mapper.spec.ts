@@ -14,8 +14,8 @@ describe('toLedgerOperation', () => {
 		expect(toLedgerOperation(CreateTransactionOperation.Transfer)).toBe(
 			TransactionOperation.TransferSent,
 		)
-		expect(toLedgerOperation(CreateTransactionOperation.ReverseTransfer)).toBe(
-			TransactionOperation.TransferReversed,
+		expect(toLedgerOperation(CreateTransactionOperation.ReturnTransfer)).toBe(
+			TransactionOperation.TransferReturned,
 		)
 	})
 })

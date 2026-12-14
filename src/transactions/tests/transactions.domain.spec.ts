@@ -71,6 +71,30 @@ describe('TransactionDomain', () => {
 		).toThrow(TransactionDomainError)
 	})
 
+	it('assertReversible exige relatedTransactionId para transfer_received', () => {
+		const domain = TransactionDomain.fromEntity(
+			buildTransaction({
+				operation: TransactionOperation.TransferReceived,
+				relatedTransactionId: null,
+			}),
+		)
+		expect(() =>
+			domain.assertReversible(TransactionOperation.TransferReceived),
+		).toThrow(TransactionDomainError)
+	})
+
+	it('assertReversible aceita transfer_received com relatedTransactionId', () => {
+		const domain = TransactionDomain.fromEntity(
+			buildTransaction({
+				operation: TransactionOperation.TransferReceived,
+				relatedTransactionId: 'pair-1',
+			}),
+		)
+		expect(() =>
+			domain.assertReversible(TransactionOperation.TransferReceived),
+		).not.toThrow()
+	})
+
 	it('assertDistinctWallets rejeita a mesma carteira', () => {
 		expect(() =>
 			TransactionDomain.assertDistinctWallets('wallet-1', 'wallet-1'),

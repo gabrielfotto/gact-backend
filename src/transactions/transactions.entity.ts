@@ -21,6 +21,7 @@ export enum TransactionOperation {
 	TransferSent = 'transfer_sent',
 	TransferReceived = 'transfer_received',
 	TransferReversed = 'transfer_reversed',
+	TransferReturned = 'transfer_returned',
 }
 
 @Entity('transactions')

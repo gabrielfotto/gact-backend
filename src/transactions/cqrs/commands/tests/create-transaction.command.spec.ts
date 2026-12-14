@@ -51,6 +51,7 @@ describe('CreateTransactionHandler', () => {
 	const transactionsRepo = {
 		findById: vi.fn(),
 		findTransferReceived: vi.fn(),
+		findTransferSent: vi.fn(),
 		existsReversal: vi.fn(),
 		insert: vi.fn(),
 		nextUuid: vi.fn(),
@@ -114,6 +115,14 @@ describe('CreateTransactionHandler', () => {
 					tx =>
 						tx.relatedTransactionId === relatedTransactionId &&
 						tx.operation === TransactionOperation.TransferReceived,
+				) ?? null,
+		)
+		transactionsRepo.findTransferSent.mockImplementation(
+			async (_manager: unknown, relatedTransactionId: string) =>
+				transactions.find(
+					tx =>
+						tx.relatedTransactionId === relatedTransactionId &&
+						tx.operation === TransactionOperation.TransferSent,
 				) ?? null,
 		)
 		transactionsRepo.existsReversal.mockImplementation(
@@ -289,7 +298,7 @@ describe('CreateTransactionHandler', () => {
 		).rejects.toBeInstanceOf(ConflictException)
 	})
 
-	it('estorna um transfer_sent nas duas carteiras', async () => {
+	it('devolve um transfer_received nas duas carteiras', async () => {
 		transactions.push(
 			{
 				id: 'sent-1',
@@ -315,32 +324,33 @@ describe('CreateTransactionHandler', () => {
 		)
 		walletsById.get('wallet-sender')!.balance = '80.00'
 		walletsById.get('wallet-dest')!.balance = '70.00'
-		transactionsRepo.nextUuid.mockResolvedValue('rev-pair')
+		transactionsRepo.nextUuid.mockResolvedValue('return-pair')
 
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.ReverseTransfer,
-			originalTransactionId: 'sent-1',
+			operation: CreateTransactionOperation.ReturnTransfer,
+			originalTransactionId: 'recv-1',
 		})
 
 		const result = await handler.execute(
-			new CreateTransactionCommand('user-1', dto),
+			new CreateTransactionCommand('user-2', dto),
 		)
 
 		expect(result).toMatchObject({
-			operation: TransactionOperation.TransferReversed,
+			operation: TransactionOperation.TransferReturned,
 			value: '20.00',
-			walletBalanceBefore: '80.00',
-			walletBalanceAfter: '100.00',
-			originalTransactionId: 'sent-1',
-			relatedTransactionId: 'rev-pair',
+			walletBalanceBefore: '70.00',
+			walletBalanceAfter: '50.00',
+			originalTransactionId: 'recv-1',
+			relatedTransactionId: 'return-pair',
 		})
 		expect(transactions).toHaveLength(4)
 		expect(transactions[3]).toMatchObject({
-			operation: TransactionOperation.TransferReversed,
-			walletId: 'wallet-dest',
-			originalTransactionId: 'recv-1',
-			walletBalanceBefore: '70.00',
-			walletBalanceAfter: '50.00',
+			operation: TransactionOperation.TransferReturned,
+			walletId: 'wallet-sender',
+			sourceWalletId: 'wallet-dest',
+			originalTransactionId: 'sent-1',
+			walletBalanceBefore: '80.00',
+			walletBalanceAfter: '100.00',
 		})
 		expect(walletsById.get('wallet-sender')!.balance).toBe('100.00')
 		expect(walletsById.get('wallet-dest')!.balance).toBe('50.00')
@@ -514,7 +524,52 @@ describe('CreateTransactionHandler', () => {
 		])
 	})
 
-	it('rejeita reverse_transfer quando já foi estornada', async () => {
+	it('rejeita return_transfer quando já foi devolvida', async () => {
+		transactions.push(
+			{
+				id: 'sent-1',
+				status: TransactionStatus.Success,
+				operation: TransactionOperation.TransferSent,
+				value: '20.00',
+				walletBalanceBefore: '100.00',
+				walletBalanceAfter: '80.00',
+				walletId: 'wallet-sender',
+				relatedTransactionId: 'pair-1',
+			} as Transaction,
+			{
+				id: 'recv-1',
+				status: TransactionStatus.Success,
+				operation: TransactionOperation.TransferReceived,
+				value: '20.00',
+				walletBalanceBefore: '50.00',
+				walletBalanceAfter: '70.00',
+				walletId: 'wallet-dest',
+				sourceWalletId: 'wallet-sender',
+				relatedTransactionId: 'pair-1',
+			} as Transaction,
+			{
+				id: 'return-1',
+				status: TransactionStatus.Success,
+				operation: TransactionOperation.TransferReturned,
+				value: '20.00',
+				walletBalanceBefore: '70.00',
+				walletBalanceAfter: '50.00',
+				walletId: 'wallet-dest',
+				originalTransactionId: 'recv-1',
+			} as Transaction,
+		)
+
+		const dto = Object.assign(new CreateTransactionDto(), {
+			operation: CreateTransactionOperation.ReturnTransfer,
+			originalTransactionId: 'recv-1',
+		})
+
+		await expect(
+			handler.execute(new CreateTransactionCommand('user-2', dto)),
+		).rejects.toBeInstanceOf(ConflictException)
+	})
+
+	it('rejeita return_transfer quando a transferência já foi estornada', async () => {
 		transactions.push(
 			{
 				id: 'sent-1',
@@ -550,16 +605,16 @@ describe('CreateTransactionHandler', () => {
 		)
 
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.ReverseTransfer,
-			originalTransactionId: 'sent-1',
+			operation: CreateTransactionOperation.ReturnTransfer,
+			originalTransactionId: 'recv-1',
 		})
 
 		await expect(
-			handler.execute(new CreateTransactionCommand('user-1', dto)),
+			handler.execute(new CreateTransactionCommand('user-2', dto)),
 		).rejects.toBeInstanceOf(ConflictException)
 	})
 
-	it('rejeita reverse_transfer com saldo insuficiente no destino', async () => {
+	it('rejeita return_transfer com saldo insuficiente no destino', async () => {
 		transactions.push(
 			{
 				id: 'sent-1',
@@ -587,50 +642,73 @@ describe('CreateTransactionHandler', () => {
 		walletsById.get('wallet-dest')!.balance = '5.00'
 
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.ReverseTransfer,
-			originalTransactionId: 'sent-1',
+			operation: CreateTransactionOperation.ReturnTransfer,
+			originalTransactionId: 'recv-1',
 		})
 
 		await expect(
-			handler.execute(new CreateTransactionCommand('user-1', dto)),
+			handler.execute(new CreateTransactionCommand('user-2', dto)),
 		).rejects.toBeInstanceOf(BadRequestException)
 	})
 
-	it('rejeita reverse_transfer quando transfer_received não existe', async () => {
+	it('rejeita return_transfer quando transfer_sent não existe', async () => {
 		transactions.push({
-			id: 'sent-1',
+			id: 'recv-1',
 			status: TransactionStatus.Success,
-			operation: TransactionOperation.TransferSent,
+			operation: TransactionOperation.TransferReceived,
 			value: '20.00',
-			walletBalanceBefore: '100.00',
-			walletBalanceAfter: '80.00',
+			walletBalanceBefore: '50.00',
+			walletBalanceAfter: '70.00',
+			walletId: 'wallet-dest',
+			sourceWalletId: 'wallet-sender',
+			relatedTransactionId: 'pair-1',
+		} as Transaction)
+		walletsById.get('wallet-dest')!.balance = '70.00'
+
+		const dto = Object.assign(new CreateTransactionDto(), {
+			operation: CreateTransactionOperation.ReturnTransfer,
+			originalTransactionId: 'recv-1',
+		})
+
+		await expect(
+			handler.execute(new CreateTransactionCommand('user-2', dto)),
+		).rejects.toBeInstanceOf(NotFoundException)
+	})
+
+	it('rejeita return_transfer quando a original não existe', async () => {
+		const dto = Object.assign(new CreateTransactionDto(), {
+			operation: CreateTransactionOperation.ReturnTransfer,
+			originalTransactionId: 'missing-recv',
+		})
+
+		await expect(
+			handler.execute(new CreateTransactionCommand('user-2', dto)),
+		).rejects.toBeInstanceOf(NotFoundException)
+	})
+
+	it('rejeita return_transfer quando a original é de outra carteira', async () => {
+		transactions.push({
+			id: 'recv-1',
+			status: TransactionStatus.Success,
+			operation: TransactionOperation.TransferReceived,
+			value: '20.00',
+			walletBalanceBefore: '50.00',
+			walletBalanceAfter: '70.00',
 			walletId: 'wallet-sender',
 			relatedTransactionId: 'pair-1',
 		} as Transaction)
-		walletsById.get('wallet-sender')!.balance = '80.00'
 
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.ReverseTransfer,
-			originalTransactionId: 'sent-1',
+			operation: CreateTransactionOperation.ReturnTransfer,
+			originalTransactionId: 'recv-1',
 		})
 
 		await expect(
-			handler.execute(new CreateTransactionCommand('user-1', dto)),
+			handler.execute(new CreateTransactionCommand('user-2', dto)),
 		).rejects.toBeInstanceOf(NotFoundException)
 	})
 
-	it('rejeita reverse_transfer quando a original não existe', async () => {
-		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.ReverseTransfer,
-			originalTransactionId: 'missing-sent',
-		})
-
-		await expect(
-			handler.execute(new CreateTransactionCommand('user-1', dto)),
-		).rejects.toBeInstanceOf(NotFoundException)
-	})
-
-	it('rejeita reverse_transfer quando a original é de outra carteira', async () => {
+	it('rejeita return_transfer quando a operação original é transfer_sent', async () => {
 		transactions.push({
 			id: 'sent-1',
 			status: TransactionStatus.Success,
@@ -643,62 +721,41 @@ describe('CreateTransactionHandler', () => {
 		} as Transaction)
 
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.ReverseTransfer,
+			operation: CreateTransactionOperation.ReturnTransfer,
 			originalTransactionId: 'sent-1',
 		})
 
 		await expect(
-			handler.execute(new CreateTransactionCommand('user-1', dto)),
-		).rejects.toBeInstanceOf(NotFoundException)
-	})
-
-	it('rejeita reverse_transfer quando a operação original é inválida', async () => {
-		transactions.push({
-			id: 'deposit-1',
-			status: TransactionStatus.Success,
-			operation: TransactionOperation.Deposited,
-			value: '20.00',
-			walletBalanceBefore: '80.00',
-			walletBalanceAfter: '100.00',
-			walletId: 'wallet-sender',
-		} as Transaction)
-
-		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.ReverseTransfer,
-			originalTransactionId: 'deposit-1',
-		})
-
-		await expect(
-			handler.execute(new CreateTransactionCommand('user-1', dto)),
+			handler.execute(new CreateTransactionCommand('user-2', dto)),
 		).rejects.toBeInstanceOf(BadRequestException)
 	})
 
-	it('rejeita reverse_transfer sem relatedTransactionId', async () => {
+	it('rejeita return_transfer sem relatedTransactionId', async () => {
 		transactions.push({
-			id: 'sent-1',
+			id: 'recv-1',
 			status: TransactionStatus.Success,
-			operation: TransactionOperation.TransferSent,
+			operation: TransactionOperation.TransferReceived,
 			value: '20.00',
-			walletBalanceBefore: '100.00',
-			walletBalanceAfter: '80.00',
-			walletId: 'wallet-sender',
+			walletBalanceBefore: '50.00',
+			walletBalanceAfter: '70.00',
+			walletId: 'wallet-dest',
 			relatedTransactionId: null,
 		} as Transaction)
 
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.ReverseTransfer,
-			originalTransactionId: 'sent-1',
+			operation: CreateTransactionOperation.ReturnTransfer,
+			originalTransactionId: 'recv-1',
 		})
 
 		await expect(
-			handler.execute(new CreateTransactionCommand('user-1', dto)),
+			handler.execute(new CreateTransactionCommand('user-2', dto)),
 		).rejects.toBeInstanceOf(ConflictException)
 	})
 
-	it('rejeita reverse_transfer quando a carteira de origem não existe', async () => {
+	it('rejeita return_transfer quando a carteira de destino não existe', async () => {
 		const dto = Object.assign(new CreateTransactionDto(), {
-			operation: CreateTransactionOperation.ReverseTransfer,
-			originalTransactionId: 'sent-1',
+			operation: CreateTransactionOperation.ReturnTransfer,
+			originalTransactionId: 'recv-1',
 		})
 
 		await expect(
